@@ -1,0 +1,348 @@
+@model QuanLyPhongGym_Web.Models.ManagePageVm
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Huấn luyện viên & Lịch tập";
+    var ptImages = new[] { "pt_coach_1.jpg", "pt_coach_2.jpg", "pt_coach_3.jpg", "pt_coach_4.jpg" };
+    int liveCount = Model.LichTaps.Count(l => l.TrangThai == "Đang diễn ra");
+    int upcomingCount = Model.LichTaps.Count(l => l.TrangThai == "Sắp diễn ra");
+    int bookedCount = Model.LichTaps.Count(l => l.TrangThai != "Đang diễn ra" && l.TrangThai != "Sắp diễn ra");
+}
+
+<div class="hero-photo-banner motion-card" style="height:152px;">
+    <img src="~/images/pkg_vip.jpg" alt="Huấn luyện viên PT" style="object-position: center 22%;" />
+    <div class="hero-photo-overlay">
+        <div>
+            <h1 class="overview-greeting" style="color:#ffffff;">Huấn luyện viên &amp; Lịch tập</h1>
+            <p style="margin:6px 0 0; font-size:14.5px; color:rgba(255,255,255,0.9);">
+                @Model.Hlvs.Count Huấn luyện viên chuyên nghiệp • @Model.LichTaps.Count lịch PT 1-1 &amp; GroupX
+            </p>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <a asp-action="Members" class="btn-white-pill">👥 Phân công HLV</a>
+            <button type="button" class="btn-primary-orange" onclick="openModal('modalCreateSchedule')">+ Đặt lịch tập mới</button>
+        </div>
+    </div>
+</div>
+
+<!-- Đội ngũ Huấn luyện viên (Lưới thẻ hình ảnh 3 cột) -->
+<div class="stats-card motion-card" style="padding:20px 22px; margin-bottom:20px;">
+    <div class="members-toolbar" style="margin-bottom:4px;">
+        <div>
+            <div class="card-title-lg">Đội ngũ Huấn luyện viên (@Model.Hlvs.Count PT)</div>
+            <div style="font-size:13.5px; color:var(--text-sub);">Chọn HLV để xem hồ sơ chi tiết hoặc lọc lịch dạy</div>
+        </div>
+    </div>
+
+    <div class="members-visual-grid">
+        @for (int i = 0; i < Model.Hlvs.Count; i++)
+        {
+            var h = Model.Hlvs[i];
+            var clientCount = Model.HoiViens.Count(m => m.MaHlv == h.MaHlv);
+            var sessCount = Model.LichTaps.Count(l => l.MaHlv == h.MaHlv);
+            var ptPhoto = Url.Content($"~/images/{ptImages[i % ptImages.Length]}");
+            var trainerPayload = JsonSerializer.Serialize(new
+            {
+                maHlv = h.MaHlv,
+                hoTen = h.HoTen,
+                chuyenMon = h.ChuyenMon,
+                sdt = h.Sdt,
+                kinhNghiemNam = h.KinhNghiemNam,
+                trangThai = h.TrangThai,
+                clientCount,
+                sessCount
+            });
+
+            <article class="member-grid-card"
+                     data-trainer="@trainerPayload"
+                     data-photo="@ptPhoto"
+                     onclick="openTrainerDetailFromCard(this)">
+                <div class="member-cover-wrap" style="height:178px;">
+                    <img src="@ptPhoto" alt="@h.HoTen" style="object-position: center 16%;" loading="lazy" />
+                    <div class="member-cover-scrim"></div>
+                    <div class="member-cover-badges">
+                        <span class="badge-pill badge-ok">@h.TrangThai</span>
+                        <span class="badge-pill badge-gold">@h.KinhNghiemNam năm KN</span>
+                    </div>
+                    <div class="member-cover-meta">
+                        <span>@clientCount học viên</span>
+                        <span>@sessCount buổi dạy</span>
+                    </div>
+                </div>
+                <div class="member-card-body">
+                    <div>
+                        <h3 class="member-card-name">@h.HoTen</h3>
+                        <div class="member-card-pkg" style="margin-top:4px; color:var(--accent-orange);">
+                            <span>@h.ChuyenMon</span>
+                        </div>
+                    </div>
+
+                    <div class="member-card-footer">
+                        <span class="ml-mini-pill">@h.Sdt</span>
+                        <button type="button" class="member-detail-trigger" onclick="event.stopPropagation(); openTrainerDetailFromCard(this.closest('.member-grid-card'))">
+                            Xem hồ sơ →
+                        </button>
+                    </div>
+                </div>
+            </article>
+        }
+    </div>
+</div>
+
+<!-- Lịch tập PT & Lớp GroupX (Lưới thẻ hình ảnh 3 cột, ẩn bảng 6 cột rối mắt) -->
+<div id="scheduleSectionAnchor" class="stats-card motion-card" style="padding:20px 22px;">
+    <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
+        <div>
+            <div class="card-title-lg">Lịch tập PT &amp; Lớp GroupX (@Model.LichTaps.Count buổi)</div>
+            <div style="font-size:13.5px; color:var(--text-sub);">Bấm vào từng thẻ buổi tập để xem chi tiết phòng, học viên và thao tác</div>
+        </div>
+        <input id="scheduleSearchInput" type="text" class="form-input" style="max-width:300px;" placeholder="🔍 Lọc tên lớp, HLV, phòng..." oninput="filterScheduleRows(this.value)" />
+    </div>
+
+    <div class="subtab-bar" style="margin-bottom:6px;">
+        <button type="button" class="subtab-btn schedule-filter-btn active" onclick="filterSchedulesByStatus('', this)">Tất cả (@Model.LichTaps.Count)</button>
+        <button type="button" class="subtab-btn schedule-filter-btn" onclick="filterSchedulesByStatus('Đang diễn ra', this)">Đang diễn ra (@liveCount)</button>
+        <button type="button" class="subtab-btn schedule-filter-btn" onclick="filterSchedulesByStatus('Sắp diễn ra', this)">Sắp diễn ra (@upcomingCount)</button>
+        <button type="button" class="subtab-btn schedule-filter-btn" onclick="filterSchedulesByStatus('Đã đặt lịch', this)">Đã đặt lịch (@bookedCount)</button>
+    </div>
+
+    <div id="schedulesVisualGrid" class="members-visual-grid">
+        @{
+            var strengthZonePhotos = new[]
+            {
+                Url.Content("~/images/member_lifestyle_strength.jpg"),
+                Url.Content("~/images/pkg_vip.jpg"),
+                Url.Content("~/images/pkg_starter.jpg"),
+                Url.Content("~/images/gym_hero_luxury.jpg")
+            };
+            var yogaZonePhotos = new[]
+            {
+                Url.Content("~/images/zone_yoga.jpg"),
+                Url.Content("~/images/member_lifestyle_pilates.jpg")
+            };
+            int sIdx = 0;
+        }
+        @foreach (var l in Model.LichTaps)
+        {
+            var stBadge = l.TrangThai == "Đang diễn ra" ? "badge-ok" : l.TrangThai == "Sắp diễn ra" ? "badge-gold" : "badge-navy";
+            var lowerMeta = $"{l.TieuDe} {l.PhongTap}".ToLowerInvariant();
+            string schedPhoto;
+            if (lowerMeta.Contains("boxing") || lowerMeta.Contains("hiit") || lowerMeta.Contains("muay"))
+            {
+                schedPhoto = Url.Content("~/images/zone_boxing.jpg");
+            }
+            else if (lowerMeta.Contains("yoga") || lowerMeta.Contains("pilates") || lowerMeta.Contains("giãn cơ"))
+            {
+                schedPhoto = yogaZonePhotos[sIdx % yogaZonePhotos.Length];
+            }
+            else if (lowerMeta.Contains("inbody") || lowerMeta.Contains("đo chỉ số"))
+            {
+                schedPhoto = Url.Content("~/images/member_lifestyle_lounge.jpg");
+            }
+            else
+            {
+                schedPhoto = strengthZonePhotos[sIdx % strengthZonePhotos.Length];
+            }
+            sIdx++;
+
+            var schedPayload = JsonSerializer.Serialize(new
+            {
+                maLich = l.MaLich,
+                tieuDe = l.TieuDe,
+                maHlv = l.MaHlv,
+                tenHlv = l.TenHlv,
+                maHv = l.MaHv,
+                tenHoiVien = l.TenHoiVien,
+                thoiGian = l.ThoiGian,
+                phongTap = l.PhongTap,
+                trangThai = l.TrangThai
+            });
+            var searchBlob = $"{l.TieuDe} {l.TenHlv} {l.TenHoiVien ?? "Lớp GroupX"} {l.PhongTap} {l.ThoiGian} {l.TrangThai}";
+
+            <article class="member-grid-card"
+                     data-status="@l.TrangThai"
+                     data-search="@searchBlob"
+                     data-schedule="@schedPayload"
+                     data-photo="@schedPhoto"
+                     onclick="openScheduleDetailFromCard(this)">
+                <div class="member-cover-wrap">
+                    <img src="@schedPhoto" alt="@l.TieuDe" loading="lazy" />
+                    <div class="member-cover-scrim"></div>
+                    <div class="member-cover-badges">
+                        <span class="badge-pill @stBadge">@l.TrangThai</span>
+                        <span class="badge-pill badge-navy">@l.PhongTap</span>
+                    </div>
+                    <div class="member-cover-meta">
+                        <span>@l.ThoiGian</span>
+                    </div>
+                </div>
+                <div class="member-card-body">
+                    <div>
+                        <h3 class="member-card-name">@l.TieuDe</h3>
+                        <div class="member-card-pkg" style="margin-top:4px;">
+                            <span>HLV: @(l.TenHlv ?? "PT CLB")</span>
+                            <span>@(l.TenHoiVien ?? "Lớp GroupX")</span>
+                        </div>
+                    </div>
+
+                    <div class="member-card-footer">
+                        <span class="ml-mini-pill">@(l.MaHv.HasValue ? "PT 1-1" : "GroupX")</span>
+                        <button type="button" class="member-detail-trigger" onclick="event.stopPropagation(); openScheduleDetailFromCard(this.closest('.member-grid-card'))">
+                            Xem chi tiết →
+                        </button>
+                    </div>
+                </div>
+            </article>
+        }
+    </div>
+
+    <div id="scheduleFilterEmpty" style="display:none; text-align:center; padding:36px 16px; color:var(--text-sub); font-size:15px;">
+        Không có buổi tập nào khớp với bộ lọc hiện tại.
+    </div>
+</div>
+
+<!-- Modal Chi tiết Buổi tập / Lớp GroupX -->
+<div id="modalScheduleDetail" class="modal-backdrop" onclick="if (event.target === this) closeModal('modalScheduleDetail')">
+    <div class="modal-box modal-box-lg">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:14px; margin-bottom:16px;">
+            <div style="display:flex; gap:14px; align-items:center;">
+                <img id="schedDetailCover" src="~/images/pkg_vip.jpg" alt="Studio" style="width:62px; height:62px; border-radius:16px; object-fit:cover; border:2px solid var(--accent-bronze);" />
+                <div>
+                    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                        <h3 id="schedDetailTitle" style="margin:0; font-family:var(--font-serif); font-size:24px;">Chi tiết Buổi tập</h3>
+                        <span id="schedDetailStatusBadge" class="badge-pill badge-ok">Đang diễn ra</span>
+                    </div>
+                    <div id="schedDetailTime" style="font-size:13.5px; color:var(--text-sub); margin-top:4px; font-weight:600;"></div>
+                </div>
+            </div>
+            <button type="button" class="btn-outline-sm" onclick="closeModal('modalScheduleDetail')">✕ Đóng</button>
+        </div>
+
+        <div class="member-detail-stats" style="margin-bottom:18px;">
+            <div class="member-stat-tile">
+                <div class="member-stat-label">Huấn luyện viên phụ trách</div>
+                <div id="schedDetailTrainer" class="member-stat-val">-</div>
+            </div>
+            <div class="member-stat-tile">
+                <div class="member-stat-label">Hội viên / Lớp học</div>
+                <div id="schedDetailMember" class="member-stat-val">-</div>
+            </div>
+            <div class="member-stat-tile" style="grid-column: 1 / -1;">
+                <div class="member-stat-label">Khu vực / Phòng tập</div>
+                <div id="schedDetailRoom" class="member-stat-val">-</div>
+            </div>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
+            <button type="button" class="btn-outline-sm" onclick="closeModal('modalScheduleDetail')">Đóng</button>
+            <a id="schedDetailMemberBtn" href="/Home/Members" class="btn-outline-sm" style="text-decoration:none;">Xem hồ sơ Hội viên →</a>
+            <button type="button" class="btn-primary-orange" onclick="closeModal('modalScheduleDetail'); openModal('modalCreateSchedule');">+ Đặt lịch mới</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Hồ sơ Huấn luyện viên (PT) -->
+<div id="modalTrainerDetail" class="modal-backdrop" onclick="if (event.target === this) closeModal('modalTrainerDetail')">
+    <div class="modal-box modal-box-lg">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:14px; margin-bottom:16px;">
+            <div style="display:flex; gap:14px; align-items:center;">
+                <img id="trainerDetailCover" src="~/images/pt_coach_1.jpg" alt="Coach" style="width:68px; height:68px; border-radius:18px; object-fit:cover; object-position:center 16%; border:2px solid var(--accent-bronze);" />
+                <div>
+                    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                        <h3 id="trainerDetailName" style="margin:0; font-family:var(--font-serif); font-size:24px;">Huấn luyện viên</h3>
+                        <span id="trainerDetailStatus" class="badge-pill badge-ok">Đang dạy</span>
+                    </div>
+                    <div id="trainerDetailSpec" style="font-size:14px; color:var(--accent-orange); margin-top:4px; font-weight:700;"></div>
+                </div>
+            </div>
+            <button type="button" class="btn-outline-sm" onclick="closeModal('modalTrainerDetail')">✕ Đóng</button>
+        </div>
+
+        <div class="member-detail-stats" style="margin-bottom:18px;">
+            <div class="member-stat-tile">
+                <div class="member-stat-label">Kinh nghiệm</div>
+                <div id="trainerDetailExp" class="member-stat-val">-</div>
+            </div>
+            <div class="member-stat-tile">
+                <div class="member-stat-label">Hotline liên hệ</div>
+                <div id="trainerDetailPhone" class="member-stat-val">-</div>
+            </div>
+            <div class="member-stat-tile">
+                <div class="member-stat-label">Học viên đang kèm</div>
+                <div id="trainerDetailClients" class="member-stat-val">-</div>
+            </div>
+            <div class="member-stat-tile">
+                <div class="member-stat-label">Số lịch dạy hiện có</div>
+                <div id="trainerDetailSessions" class="member-stat-val">-</div>
+            </div>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
+            <button type="button" class="btn-outline-sm" onclick="filterScheduleByCurrentTrainer()">🔍 Lọc lịch của PT này</button>
+            <button type="button" class="btn-primary-orange" onclick="bookScheduleWithCurrentTrainer()">+ Đặt lịch với PT này</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Đặt Lịch tập PT / Lớp Mới (Ẩn khỏi trang chính) -->
+<div id="modalCreateSchedule" class="modal-backdrop" onclick="if (event.target === this) closeModal('modalCreateSchedule')">
+    <div class="modal-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <h3 style="margin:0; font-family:var(--font-serif); font-size:22px;">Đặt Lịch tập PT / Lớp Mới</h3>
+            <button type="button" class="btn-outline-sm" onclick="closeModal('modalCreateSchedule')">✕</button>
+        </div>
+        <form asp-action="CreateSchedule" method="post" style="display:flex; flex-direction:column; gap:12px;">
+            <div>
+                <label style="font-size:13.5px; font-weight:700; display:block; margin-bottom:5px;">Tên buổi tập / Lớp GroupX *</label>
+                <input name="TieuDe" class="form-input" placeholder="VD: Hypertrophy Pull Day 1-1" required />
+            </div>
+            <div>
+                <label style="font-size:13.5px; font-weight:700; display:block; margin-bottom:5px;">Chọn Huấn luyện viên (PT)</label>
+                <select id="createScheduleMaHlv" name="MaHlv" class="form-input">
+                    @foreach (var h in Model.Hlvs)
+                    {
+                        <option value="@h.MaHlv">@h.HoTen — @h.ChuyenMon</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label style="font-size:13.5px; font-weight:700; display:block; margin-bottom:5px;">Hội viên tham gia (tuỳ chọn)</label>
+                <select name="MaHv" class="form-input">
+                    <option value="">-- Lớp mở nhiều hội viên (GroupX) --</option>
+                    @foreach (var hv in Model.HoiViens)
+                    {
+                        <option value="@hv.MaHv">@hv.HoTen (@hv.HangThanhVien)</option>
+                    }
+                </select>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div>
+                    <label style="font-size:13.5px; font-weight:700; display:block; margin-bottom:5px;">Thời gian</label>
+                    <input name="ThoiGian" class="form-input" value="Ngày mai • 18:00 - 19:00" required />
+                </div>
+                <div>
+                    <label style="font-size:13.5px; font-weight:700; display:block; margin-bottom:5px;">Khu vực / Phòng tập</label>
+                    <select name="PhongTap" class="form-input">
+                        <option>Khu PT Tầng 2</option>
+                        <option>Khu Tạ &amp; Máy Tầng 1</option>
+                        <option>Studio Yoga A</option>
+                        <option>Studio Yoga B</option>
+                        <option>Sàn Boxing Zone</option>
+                        <option>Khu Powerlifting Rack</option>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label style="font-size:13.5px; font-weight:700; display:block; margin-bottom:5px;">Trạng thái ban đầu</label>
+                <select name="TrangThai" class="form-input">
+                    <option>Đã đặt lịch</option>
+                    <option>Sắp diễn ra</option>
+                    <option>Đang diễn ra</option>
+                </select>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:4px;">
+                <button type="button" class="btn-outline-sm" onclick="closeModal('modalCreateSchedule')">Hủy</button>
+                <button type="submit" class="btn-primary-orange">+ Lưu lịch tập mới</button>
+            </div>
+        </form>
+    </div>
+</div>

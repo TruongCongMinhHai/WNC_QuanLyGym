@@ -1,0 +1,180 @@
+@model QuanLyPhongGym_Web.Models.ActivityPageVm
+@{
+    ViewData["Title"] = "Check-in & ChatBoxAI";
+    var zones = new[]
+    {
+        new { Name = "Khu Tạ & Máy Tầng 1", Img = "gym_hero_luxury.jpg", Desc = "Free Weight & Technogym" },
+        new { Name = "Phòng PT Cá Nhân", Img = "pkg_vip.jpg", Desc = "Huấn luyện 1-1 chuyên sâu" },
+        new { Name = "Cardio & Yoga Studio", Img = "member_lifestyle_pilates.jpg", Desc = "Yoga Pilates & Recovery" },
+        new { Name = "Sàn Boxing Zone", Img = "zone_boxing.jpg", Desc = "Boxing, Muay Thai & HIIT" }
+    };
+    var coachPics = new[] { "pt_coach_1.jpg", "pt_coach_2.jpg", "pt_coach_3.jpg", "pt_coach_4.jpg" };
+}
+
+<div class="hero-photo-banner motion-card" style="height:152px;">
+    <img src="~/images/zone_boxing.jpg" alt="Studio Activity" />
+    <div class="hero-photo-overlay">
+        <div>
+            <h1 class="overview-greeting" style="color:#ffffff;">Check-in &amp; Trợ lý ChatBoxAI</h1>
+            <p style="margin:6px 0 0; font-size:14.5px; color:rgba(255,255,255,0.9);">
+                @Model.CheckIns.Count lượt check-in gần nhất • Hỏi đáp trực tiếp cùng trợ lý AI Vertix Club
+            </p>
+        </div>
+        <button type="button" class="btn-white-pill" onclick="openModal('modalGeminiKey')">🔑 Cấu hình Gemini Key</button>
+    </div>
+</div>
+
+<!-- 4 Gym Zone Live Occupancy Cards -->
+<div class="showcase-row motion-card" style="margin-top:0; margin-bottom:20px;">
+    @foreach (var z in zones)
+    {
+        var count = Model.CheckIns.Count(c => c.KhuVuc.Contains(z.Name.Split(' ')[1], StringComparison.OrdinalIgnoreCase));
+        var pct = Math.Clamp(count * 8 + 20, 22, 95);
+        <div class="media-card">
+            <img src="~/images/@z.Img" alt="@z.Name" style="height:128px;" />
+            <div class="media-card-body">
+                <div>
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <strong style="font-size:15.5px;">@z.Name</strong>
+                        <span class="badge-pill badge-gold">@count lượt</span>
+                    </div>
+                    <div style="font-size:13px; color:var(--text-sub); margin:5px 0 10px;">@z.Desc</div>
+                </div>
+                <div class="progress-track"><div class="progress-fill" style="width:@(pct)%;"></div></div>
+            </div>
+        </div>
+    }
+</div>
+
+<div class="grid-2">
+    <!-- Left: Quick Check-in + ChatBoxAI -->
+    <div style="display:flex; flex-direction:column; gap:18px;">
+        <div class="stats-card motion-card">
+            <div class="card-title-lg" style="margin-bottom:12px;">Check-in nhanh tại quầy (+50 pts)</div>
+            <form asp-action="CheckInMember" method="post" style="display:flex; gap:10px; flex-wrap:wrap;">
+                <input type="hidden" name="returnAction" value="Activity" />
+                <select name="maHv" class="form-input" style="flex:1.2; min-width:190px;">
+                    @foreach (var hv in Model.HoiViens)
+                    {
+                        <option value="@hv.MaHv">@hv.HoTen (@hv.MaThe)</option>
+                    }
+                </select>
+                <select name="khuVuc" class="form-input" style="flex:1; min-width:170px;">
+                    <option>Khu Tạ &amp; Máy Tầng 1</option>
+                    <option>Phòng PT Cá Nhân</option>
+                    <option>Cardio &amp; Yoga Studio</option>
+                    <option>Sàn Boxing Zone</option>
+                </select>
+                <button type="submit" class="btn-primary-orange">✓ Check-in</button>
+            </form>
+        </div>
+
+        <div class="stats-card motion-card ai-chat-panel" style="height:540px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <div style="display:flex; align-items:center; gap:12px;">
+                    <img src="~/images/pt_coach_2.jpg" alt="AI Coach" class="trainer-avatar" />
+                    <div>
+                        <div class="card-title-lg">ChatBoxAI Vertix Club</div>
+                        <div style="font-size:13px; color:var(--text-sub);">Trợ lý dữ liệu hội viên, doanh thu &amp; lịch tập</div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+                <button type="button" class="btn-outline-sm" onclick="sendAiChatMessage('Hội viên nào có nguy cơ nghỉ tập cao?')">⚠ Nguy cơ bỏ tập</button>
+                <button type="button" class="btn-outline-sm" onclick="sendAiChatMessage('Dự báo doanh thu tháng sau?')">📈 Dự báo doanh thu</button>
+                <button type="button" class="btn-outline-sm" onclick="sendAiChatMessage('Bảng giá các gói tập?')">💳 Bảng giá gói tập</button>
+                <button type="button" class="btn-outline-sm" onclick="sendAiChatMessage('Gợi ý lịch tập cho người mới')">💪 Tư vấn lịch tập</button>
+            </div>
+
+            <div id="aiChatMessages" class="ai-chat-messages">
+                <div class="chat-bubble bot">
+                    Xin chào! Mình là <strong>ChatBoxAI Vertix Club</strong>. Bạn cần tra cứu nhanh hội viên, gói tập, doanh thu hay phân tích dự báo?
+                </div>
+            </div>
+
+            <form onsubmit="event.preventDefault(); sendAiChatMessage();" style="display:flex; gap:10px; margin-top:12px;">
+                <input id="aiChatInput" type="text" class="form-input" placeholder="Nhập câu hỏi cho AI..." />
+                <button type="submit" class="btn-primary-orange">Gửi</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Right: Compact Visual Check-in Feed + PT Cards -->
+    <div style="display:flex; flex-direction:column; gap:18px;">
+        <div class="stats-card motion-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:8px;">
+                <div class="card-title-lg">Check-in gần nhất</div>
+                <button type="button" class="btn-outline-sm" onclick="openModal('modalAllCheckins')">Xem tất cả (@Model.CheckIns.Count) →</button>
+            </div>
+            <div class="compact-feed-grid">
+                @foreach (var c in Model.CheckIns.Take(6))
+                {
+                    var zonePhoto = c.KhuVuc.Contains("Yoga", StringComparison.OrdinalIgnoreCase) ? "zone_yoga.jpg"
+                        : c.KhuVuc.Contains("Boxing", StringComparison.OrdinalIgnoreCase) ? "zone_boxing.jpg"
+                        : c.KhuVuc.Contains("PT", StringComparison.OrdinalIgnoreCase) ? "pkg_vip.jpg"
+                        : "gym_hero_luxury.jpg";
+                    <div class="compact-feed-item">
+                        <div class="compact-feed-left">
+                            <img src="~/images/@zonePhoto" alt="@c.KhuVuc" class="compact-feed-avatar" />
+                            <div style="min-width:0;">
+                                <div class="compact-feed-title">@c.TenHoiVien</div>
+                                <div class="compact-feed-sub">@c.KhuVuc • @c.ThoiGian.ToString("dd/MM HH:mm")</div>
+                            </div>
+                        </div>
+                        <span class="badge-pill badge-gold">@c.HangThanhVien</span>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="stats-card motion-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <div class="card-title-lg">Lịch PT &amp; GroupX hôm nay</div>
+                <a asp-action="Trainers" class="btn-outline-sm">Quản lý lịch →</a>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                @for (int i = 0; i < Math.Min(4, Model.LichTap.Count); i++)
+                {
+                    var s = Model.LichTap[i];
+                    <div style="display:flex; align-items:center; gap:12px; padding:12px; border-radius:16px; background:var(--panel-muted); border:1px solid var(--border-color);">
+                        <img src="~/images/@coachPics[i % coachPics.Length]" alt="@s.TenHlv" class="trainer-avatar" />
+                        <div style="min-width:0;">
+                            <div style="font-weight:800; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">@s.TieuDe</div>
+                            <div style="font-size:12.5px; color:var(--text-sub);">@s.TenHlv</div>
+                            <div style="font-size:12px; color:var(--accent-orange); font-weight:700;">@s.ThoiGian</div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Xem Toàn bộ Lịch sử Check-in -->
+<div id="modalAllCheckins" class="modal-backdrop" onclick="if (event.target === this) closeModal('modalAllCheckins')">
+    <div class="modal-box modal-box-lg">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <div>
+                <h3 style="margin:0; font-family:var(--font-serif); font-size:24px;">Lịch sử Check-in (@Model.CheckIns.Count lượt)</h3>
+                <div style="font-size:13.5px; color:var(--text-sub); margin-top:2px;">Tổng hợp các lượt vào cổng gần nhất</div>
+            </div>
+            <button type="button" class="btn-outline-sm" onclick="closeModal('modalAllCheckins')">✕ Đóng</button>
+        </div>
+
+        <div class="compact-feed-grid" style="max-height:62vh; overflow-y:auto; padding-right:4px;">
+            @foreach (var c in Model.CheckIns)
+            {
+                <div class="compact-feed-item">
+                    <div class="compact-feed-left">
+                        <div style="min-width:0;">
+                            <div class="compact-feed-title">@c.TenHoiVien <span class="badge-pill badge-gold" style="margin-left:6px;">@c.HangThanhVien</span></div>
+                            <div class="compact-feed-sub">@c.KhuVuc • @c.GhiChu</div>
+                        </div>
+                    </div>
+                    <span class="ml-mini-pill">@c.ThoiGian.ToString("dd/MM HH:mm")</span>
+                </div>
+            }
+        </div>
+    </div>
+</div>

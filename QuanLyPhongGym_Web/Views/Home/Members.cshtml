@@ -1,0 +1,393 @@
+@model QuanLyPhongGym_Web.Models.ManagePageVm
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Quản lý Hội viên";
+    var cardMember = Model.SelectedMember ?? Model.HoiViens.FirstOrDefault();
+    int totalHv = Model.HoiViens.Count;
+    int activeHv = Model.HoiViens.Count(h => h.TrangThai == "Hoạt động");
+    int expiringHv = Model.HoiViens.Count(h => h.TrangThai == "Sắp hết hạn");
+    int expiredHv = Model.HoiViens.Count(h => h.TrangThai == "Hết hạn");
+    var maxSessions = Math.Max(1, Model.HoiViens.DefaultIfEmpty().Max(h => h?.SoBuoi30Ngay ?? 1));
+}
+
+<div class="overview-header motion-card">
+    <div>
+        <h1 class="overview-greeting">Quản lý Hội viên &amp; Thẻ Thành viên</h1>
+        <p class="overview-sub">Danh sách @totalHv hội viên thực tế từ SQL Server, theo dõi thẻ Vertix, check-in, gia hạn và phân hạng</p>
+    </div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <a asp-action="Analytics" class="btn-outline-sm">🤖 Xem dự đoán ML.NET</a>
+        <button type="button" class="btn-primary-orange" onclick="openModal('modalAddMember')">+ Thêm hội viên mới</button>
+    </div>
+</div>
+
+<!-- 4 Summary KPI Tiles Filling Full Top Strip -->
+<div class="grid-4 motion-card" style="margin-bottom:20px;">
+    <div class="stats-card">
+        <div class="kpi-label">Tổng Hội viên CLB</div>
+        <div class="kpi-value" data-countup="@totalHv">0</div>
+        <div class="kpi-trend-up">Dữ liệu đồng bộ SQL Server</div>
+    </div>
+    <div class="stats-card">
+        <div class="kpi-label">Đang hoạt động</div>
+        <div class="kpi-value" style="color:var(--emerald);" data-countup="@activeHv">0</div>
+        <div class="kpi-trend-up">✓ Đủ điều kiện check-in</div>
+    </div>
+    <div class="stats-card">
+        <div class="kpi-label">Gói sắp hết hạn</div>
+        <div class="kpi-value" style="color:var(--accent-orange);" data-countup="@expiringHv">0</div>
+        <div class="kpi-trend-warn">⚠ Cần nhắc gia hạn sớm</div>
+    </div>
+    <div class="stats-card">
+        <div class="kpi-label">Đã hết hạn / Tạm ngưng</div>
+        <div class="kpi-value" style="color:#dc2626;" data-countup="@expiredHv">0</div>
+        <div class="kpi-trend-warn">Gợi ý ưu đãi quay lại</div>
+    </div>
+</div>
+
+<!-- Filter Bar + Full-Width Editorial Visual Grid -->
+<div class="stats-card motion-card" style="padding:20px 22px;">
+    <div class="members-toolbar">
+        <div class="subtab-bar" style="margin:0;">
+            <button type="button" class="subtab-btn status-filter-btn active" onclick="filterMembersByStatus('', this)">Tất cả (@totalHv)</button>
+            <button type="button" class="subtab-btn status-filter-btn" onclick="filterMembersByStatus('Hoạt động', this)">Hoạt động (@activeHv)</button>
+            <button type="button" class="subtab-btn status-filter-btn" onclick="filterMembersByStatus('Sắp hết hạn', this)">Sắp hết hạn (@expiringHv)</button>
+            <button type="button" class="subtab-btn status-filter-btn" onclick="filterMembersByStatus('Hết hạn', this)">Hết hạn (@expiredHv)</button>
+        </div>
+        <input type="text" class="form-input" style="max-width:320px;" placeholder="🔍 Tìm tên, mã thẻ, SĐT, gói tập..." oninput="filterMemberRows(this.value)" />
+    </div>
+
+    <div id="membersVisualGrid" class="members-visual-grid">
+        @{
+            var femaleYogaPhotos = new[]
+            {
+                Url.Content("~/images/member_lifestyle_pilates.jpg"),
+                Url.Content("~/images/zone_yoga.jpg"),
+                Url.Content("~/images/member_lifestyle_lounge.jpg"),
+                Url.Content("~/images/pt_coach_2.jpg"),
+                Url.Content("~/images/pt_coach_4.jpg")
+            };
+            var strengthClubPhotos = new[]
+            {
+                Url.Content("~/images/member_lifestyle_strength.jpg"),
+                Url.Content("~/images/pkg_vip.jpg"),
+                Url.Content("~/images/gym_hero_luxury.jpg"),
+                Url.Content("~/images/pkg_starter.jpg"),
+                Url.Content("~/images/pt_coach_1.jpg"),
+                Url.Content("~/images/member_lifestyle_lounge.jpg")
+            };
+            var boxingPhotos = new[]
+            {
+                Url.Content("~/images/zone_boxing.jpg"),
+                Url.Content("~/images/pt_coach_3.jpg")
+            };
+            int cardIdx = 0;
+        }
+        @foreach (var hv in Model.HoiViens)
+        {
+            var statusBadge = hv.TrangThai == "Hết hạn" ? "badge-danger" : hv.TrangThai == "Sắp hết hạn" ? "badge-warn" : "badge-ok";
+            var tierBadge = hv.HangThanhVien == "Platinum" ? "badge-navy" : hv.HangThanhVien == "Gold" ? "badge-gold" : "badge-warn";
+            var barPct = Math.Min(100, (int)Math.Round(hv.SoBuoi30Ngay * 100.0 / maxSessions));
+            var expText = hv.NgayHetHan?.ToString("dd/MM/yyyy") ?? "Chưa có";
+            var pkgLower = (hv.TenGoi ?? "").ToLowerInvariant();
+            string photoUrl;
+            if (pkgLower.Contains("boxing") || pkgLower.Contains("muay"))
+            {
+                photoUrl = boxingPhotos[cardIdx % boxingPhotos.Length];
+            }
+            else if (pkgLower.Contains("yoga") || pkgLower.Contains("pilates") || string.Equals(hv.GioiTinh, "Nữ", StringComparison.OrdinalIgnoreCase))
+            {
+                photoUrl = femaleYogaPhotos[cardIdx % femaleYogaPhotos.Length];
+            }
+            else
+            {
+                photoUrl = strengthClubPhotos[cardIdx % strengthClubPhotos.Length];
+            }
+            cardIdx++;
+
+            var memberPayload = JsonSerializer.Serialize(new
+            {
+                maHv = hv.MaHv,
+                hoTen = hv.HoTen,
+                sdt = hv.Sdt,
+                email = hv.Email,
+                gioiTinh = hv.GioiTinh,
+                maGoiHienTai = hv.MaGoiHienTai,
+                tenGoi = hv.TenGoi,
+                maHlv = hv.MaHlv,
+                tenHlv = hv.TenHlv,
+                diemTichLuy = hv.DiemTichLuy,
+                hangThanhVien = hv.HangThanhVien,
+                maThe = hv.MaThe,
+                thamNienThang = hv.ThamNienThang,
+                trangThai = hv.TrangThai,
+                soBuoi30Ngay = hv.SoBuoi30Ngay,
+                ngayHetHanText = expText
+            });
+            var searchBlob = $"{hv.HoTen} {hv.Sdt} {hv.MaThe} {hv.TenGoi} {hv.TenHlv} {hv.HangThanhVien} {hv.TrangThai}";
+
+            <article class="member-grid-card"
+                     data-status="@hv.TrangThai"
+                     data-search="@searchBlob"
+                     data-member="@memberPayload"
+                     data-photo="@photoUrl"
+                     onclick="openMemberDetailFromCard(this)">
+                <div class="member-cover-wrap">
+                    <img src="@photoUrl" alt="@hv.HoTen" loading="lazy" />
+                    <div class="member-cover-scrim"></div>
+                    <div class="member-cover-badges">
+                        <span class="badge-pill @tierBadge">@hv.HangThanhVien</span>
+                        <span class="badge-pill @statusBadge">@hv.TrangThai</span>
+                    </div>
+                    <div class="member-cover-meta">
+                        <span>@hv.MaThe</span>
+                        <span>HSD: @expText</span>
+                    </div>
+                </div>
+                <div class="member-card-body">
+                    <div>
+                        <h3 class="member-card-name">@hv.HoTen</h3>
+                        <div class="member-card-pkg" style="margin-top:4px;">
+                            <span>@(hv.TenGoi ?? "Chưa đăng ký gói")</span>
+                            <span>PT: @(hv.TenHlv ?? "Tự tập")</span>
+                        </div>
+                    </div>
+
+                    <div class="member-card-progress">
+                        <div style="display:flex; justify-content:space-between; font-size:12.5px; font-weight:700; color:var(--text-main);">
+                            <span>@hv.SoBuoi30Ngay buổi / 30 ngày</span>
+                            <span style="color:var(--accent-orange);">@hv.DiemTichLuy.ToString("N0") pts</span>
+                        </div>
+                        <div class="member-progress-track">
+                            <div class="member-progress-fill" style="width:@(barPct)%;"></div>
+                        </div>
+                    </div>
+
+                    <div class="member-card-footer">
+                        <span style="font-size:12.5px; color:var(--text-sub); font-weight:600;">@hv.Sdt</span>
+                        <button type="button" class="member-detail-trigger" onclick="event.stopPropagation(); openMemberDetailFromCard(this.closest('.member-grid-card'))">
+                            Xem chi tiết →
+                        </button>
+                    </div>
+                </div>
+            </article>
+        }
+    </div>
+
+    <div id="memberFilterEmpty" style="display:none; text-align:center; padding:36px 16px; color:var(--text-sub); font-size:15px;">
+        Không tìm thấy hội viên nào phù hợp với bộ lọc hiện tại.
+    </div>
+</div>
+
+<!-- Modal Chi Tiết & Thao Tác Hội Viên (Ẩn gọn khỏi lưới) -->
+<div id="modalMemberDetail" class="modal-backdrop" onclick="if (event.target === this) closeModal('modalMemberDetail')">
+    <div class="modal-box modal-box-lg">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:14px; margin-bottom:16px;">
+            <div style="display:flex; gap:14px; align-items:center;">
+                <img id="detailCoverImg" src="~/images/member_lifestyle_strength.jpg" alt="Member Studio" style="width:62px; height:62px; border-radius:16px; object-fit:cover; border:2px solid var(--accent-bronze);" />
+                <div>
+                    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                        <h3 id="detailModalTitle" style="margin:0; font-family:var(--font-serif); font-size:24px;">Chi tiết Hội viên</h3>
+                        <span id="detailStatusBadge" class="badge-pill badge-ok">Hoạt động</span>
+                    </div>
+                    <div id="detailModalSubtitle" style="font-size:13.5px; color:var(--text-sub); margin-top:4px; font-weight:600;"></div>
+                </div>
+            </div>
+            <button type="button" class="btn-outline-sm" onclick="closeModal('modalMemberDetail')">✕ Đóng</button>
+        </div>
+
+        <div class="member-modal-top">
+            <div class="vertix-black-card" style="margin:0;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span style="font-weight:800; font-size:16px;">Vertix Gym Card</span>
+                    <span id="detailCardTier" class="badge-pill badge-gold">Gold</span>
+                </div>
+                <div class="card-chip"></div>
+                <div id="detailCardCode" style="font-family:monospace; font-size:17px; letter-spacing:2px; margin-bottom:14px;">
+                    VTX-0000
+                </div>
+                <div style="display:flex; justify-content:space-between; font-size:13.5px; opacity:0.92;">
+                    <div>
+                        <div style="opacity:0.68; font-size:11px;">CHỦ THẺ</div>
+                        <div id="detailCardHolder" style="font-weight:800; font-size:15px;">-</div>
+                    </div>
+                    <div style="text-align:right;">
+                        <div style="opacity:0.68; font-size:11px;">HẾT HẠN</div>
+                        <div id="detailCardExp" style="font-weight:800; font-size:14px;">-</div>
+                    </div>
+                </div>
+                <div style="margin-top:14px; padding-top:12px; border-top:1px solid rgba(255,255,255,0.14); display:flex; justify-content:space-between; align-items:center;">
+                    <span style="font-size:13.5px;">Điểm: <strong id="detailCardPoints">0 pts</strong></span>
+                    <a id="detailRewardsLink" href="/Home/Program" class="btn-white-pill">Đổi Rewards →</a>
+                </div>
+            </div>
+
+            <div class="member-detail-stats">
+                <div class="member-stat-tile">
+                    <div class="member-stat-label">Gói hiện tại</div>
+                    <div id="detailStatPkg" class="member-stat-val">-</div>
+                </div>
+                <div class="member-stat-tile">
+                    <div class="member-stat-label">PT phụ trách</div>
+                    <div id="detailStatPt" class="member-stat-val">-</div>
+                </div>
+                <div class="member-stat-tile">
+                    <div class="member-stat-label">Chuyên cần 30d</div>
+                    <div id="detailStatSessions" class="member-stat-val">-</div>
+                </div>
+                <div class="member-stat-tile">
+                    <div class="member-stat-label">Thâm niên &amp; Email</div>
+                    <div id="detailStatTenure" class="member-stat-val" style="word-break:break-word;">-</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="member-modal-actions">
+            <form asp-action="CheckInMember" method="post" style="margin:0;">
+                <input type="hidden" id="detailCheckInMaHv" name="maHv" value="" />
+                <input type="hidden" name="returnAction" value="Members" />
+                <button type="submit" class="btn-primary-orange">✓ Check-in (+50 pts)</button>
+            </form>
+            <button type="button" class="btn-outline-sm" onclick="editCurrentDetailMember()">✎ Sửa hồ sơ</button>
+            <form id="detailDeleteForm" asp-action="DeleteMember" method="post" style="margin:0; margin-left:auto;">
+                <input type="hidden" id="detailDeleteMaHv" name="id" value="" />
+                <button type="submit" class="btn-outline-sm" style="color:#dc2626; border-color:rgba(220,38,38,0.28);">Xóa hội viên</button>
+            </form>
+        </div>
+
+        <div class="member-renew-panel">
+            <div style="font-weight:800; font-size:15px; margin-bottom:10px;">Gia hạn gói &amp; Xuất hóa đơn nhanh</div>
+            <form asp-action="RenewPackage" method="post" class="member-renew-form">
+                <input type="hidden" id="detailRenewMaHv" name="maHv" value="" />
+                <input type="hidden" name="returnAction" value="Members" />
+                <select id="detailRenewMaGoi" name="maGoi" class="form-input">
+                    @foreach (var g in Model.GoiTaps)
+                    {
+                        <option value="@g.MaGoi">@g.TenGoi - @g.Gia.ToString("N0") đ</option>
+                    }
+                </select>
+                <select name="phuongThuc" class="form-input">
+                    <option>Chuyển khoản</option>
+                    <option>Tiền mặt</option>
+                    <option>Thẻ tín dụng</option>
+                    <option>Ví VNPay</option>
+                </select>
+                <button type="submit" class="btn-primary-orange" style="white-space:nowrap;">Xác nhận Gia hạn</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+@if (Context.Request.Query.ContainsKey("memberId") && cardMember != null)
+{
+    var initialMemberJson = JsonSerializer.Serialize(new
+    {
+        maHv = cardMember.MaHv,
+        hoTen = cardMember.HoTen,
+        sdt = cardMember.Sdt,
+        email = cardMember.Email,
+        gioiTinh = cardMember.GioiTinh,
+        maGoiHienTai = cardMember.MaGoiHienTai,
+        tenGoi = cardMember.TenGoi,
+        maHlv = cardMember.MaHlv,
+        tenHlv = cardMember.TenHlv,
+        diemTichLuy = cardMember.DiemTichLuy,
+        hangThanhVien = cardMember.HangThanhVien,
+        maThe = cardMember.MaThe,
+        thamNienThang = cardMember.ThamNienThang,
+        trangThai = cardMember.TrangThai,
+        soBuoi30Ngay = cardMember.SoBuoi30Ngay,
+        ngayHetHanText = cardMember.NgayHetHan?.ToString("dd/MM/yyyy") ?? "Chưa có"
+    });
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            openMemberDetailModal(@Html.Raw(initialMemberJson), "@Url.Content("~/images/member_lifestyle_strength.jpg")");
+        });
+    </script>
+}
+
+<!-- Modal Thêm Hội viên -->
+<div id="modalAddMember" class="modal-backdrop">
+    <div class="modal-box">
+        <h3 style="margin-top:0; font-size:21px;">Thêm Hội viên mới</h3>
+        <form asp-action="SaveMember" method="post" style="display:flex; flex-direction:column; gap:12px;">
+            <input name="HoTen" class="form-input" placeholder="Họ và tên *" required />
+            <input name="Sdt" class="form-input" placeholder="Số điện thoại *" required />
+            <input name="Email" class="form-input" placeholder="Email liên hệ" />
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <select name="GioiTinh" class="form-input">
+                    <option value="Nam">Nam</option>
+                    <option value="Nữ">Nữ</option>
+                </select>
+                <select name="HangThanhVien" class="form-input">
+                    <option value="Silver">Hạng Silver</option>
+                    <option value="Gold">Hạng Gold</option>
+                    <option value="Platinum">Hạng Platinum</option>
+                </select>
+            </div>
+            <select name="MaGoiHienTai" class="form-input">
+                @foreach (var g in Model.GoiTaps)
+                {
+                    <option value="@g.MaGoi">@g.TenGoi (@g.Gia.ToString("N0") đ)</option>
+                }
+            </select>
+            <select name="MaHlv" class="form-input">
+                <option value="">-- Tự tập (Không chọn PT) --</option>
+                @foreach (var h in Model.Hlvs)
+                {
+                    <option value="@h.MaHlv">PT @h.HoTen (@h.ChuyenMon)</option>
+                }
+            </select>
+            <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:8px;">
+                <button type="button" class="btn-outline-sm" onclick="closeModal('modalAddMember')">Hủy</button>
+                <button type="submit" class="btn-primary-orange">Lưu vào SQL Server</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Sửa Hội viên -->
+<div id="modalEditMember" class="modal-backdrop">
+    <div class="modal-box">
+        <h3 style="margin-top:0; font-size:21px;">Cập nhật Thông tin Hội viên</h3>
+        <form asp-action="SaveMember" method="post" style="display:flex; flex-direction:column; gap:12px;">
+            <input type="hidden" id="editMaHv" name="MaHv" />
+            <input id="editHoTen" name="HoTen" class="form-input" placeholder="Họ và tên *" required />
+            <input id="editSdt" name="Sdt" class="form-input" placeholder="Số điện thoại *" required />
+            <input id="editEmail" name="Email" class="form-input" placeholder="Email" />
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <select id="editGioiTinh" name="GioiTinh" class="form-input">
+                    <option value="Nam">Nam</option>
+                    <option value="Nữ">Nữ</option>
+                </select>
+                <select id="editHang" name="HangThanhVien" class="form-input">
+                    <option value="Silver">Silver</option>
+                    <option value="Gold">Gold</option>
+                    <option value="Platinum">Platinum</option>
+                </select>
+            </div>
+            <select id="editMaGoi" name="MaGoiHienTai" class="form-input">
+                @foreach (var g in Model.GoiTaps)
+                {
+                    <option value="@g.MaGoi">@g.TenGoi</option>
+                }
+            </select>
+            <select id="editMaHlv" name="MaHlv" class="form-input">
+                <option value="">-- Tập tự do --</option>
+                @foreach (var h in Model.Hlvs)
+                {
+                    <option value="@h.MaHlv">PT @h.HoTen</option>
+                }
+            </select>
+            <select id="editTrangThai" name="TrangThai" class="form-input">
+                <option value="Hoạt động">Hoạt động</option>
+                <option value="Sắp hết hạn">Sắp hết hạn</option>
+                <option value="Hết hạn">Hết hạn</option>
+            </select>
+            <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:8px;">
+                <button type="button" class="btn-outline-sm" onclick="closeModal('modalEditMember')">Hủy</button>
+                <button type="submit" class="btn-primary-orange">Cập nhật thay đổi</button>
+            </div>
+        </form>
+    </div>
+</div>

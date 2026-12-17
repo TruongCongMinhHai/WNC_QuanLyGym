@@ -1,0 +1,211 @@
+@using QuanLyPhongGym_Web.Models
+@{
+    var pageModel = Model as GymPageModel;
+    var activeTab = pageModel?.ActiveTab ?? "Overview";
+    var isOverview = string.Equals(activeTab, "Overview", StringComparison.OrdinalIgnoreCase);
+    var isDark = pageModel?.IsDarkTheme ?? false;
+    var alertCount = pageModel?.AlertBadgeCount ?? 0;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Vertix Club Gym Management</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="~/css/vertix-gym.css" asp-append-version="true" />
+</head>
+<body class="@(isDark ? "theme-dark" : "")" data-force-dark="@(isDark ? "true" : "")">
+    <div class="vertix-stage-wrap">
+        <div class="vertix-shell">
+            <!-- Top Navigation Bar (Vertix Club Luxury Pill Header) -->
+            <header class="vertix-topbar">
+                <a asp-controller="Home" asp-action="Index" class="vertix-brand">
+                    <span class="vertix-wave-mark" aria-hidden="true">
+                        <svg viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
+                            <path d="M2 11c5-6 11-6 16 0s11 6 16 0" />
+                            <path d="M5 17c4-4.5 9-4.5 13 0s9 4.5 13 0" opacity="0.6" />
+                        </svg>
+                    </span>
+                    <span class="vertix-brand-sep"></span>
+                    <span class="vertix-brand-title">Vertix Club</span>
+                </a>
+
+                <nav class="vertix-nav" aria-label="Danh mục trang">
+                    <a asp-controller="Home" asp-action="Index" class="vertix-nav-link @(activeTab == "Overview" ? "active" : "")">Tổng quan</a>
+                    <a asp-controller="Home" asp-action="Members" class="vertix-nav-link @(activeTab == "Members" ? "active" : "")">Hội viên</a>
+                    <a asp-controller="Home" asp-action="Activity" class="vertix-nav-link @(activeTab == "Activity" ? "active" : "")">Check-in AI</a>
+                    <a asp-controller="Home" asp-action="Packages" class="vertix-nav-link @(activeTab == "Packages" ? "active" : "")">Gói tập</a>
+                    <a asp-controller="Home" asp-action="Trainers" class="vertix-nav-link @(activeTab == "Trainers" ? "active" : "")">HLV &amp; Lịch</a>
+                    <a asp-controller="Home" asp-action="Invoices" class="vertix-nav-link @(activeTab == "Invoices" ? "active" : "")">Hóa đơn</a>
+                    <a asp-controller="Home" asp-action="Analytics" class="vertix-nav-link @(activeTab == "Analytics" ? "active" : "")">ML.NET</a>
+                    <a asp-controller="Home" asp-action="Program" class="vertix-nav-link @(activeTab == "Program" ? "active" : "")">Rewards</a>
+                </nav>
+
+                <div class="vertix-actions">
+                    <button type="button" class="icon-circle-btn" title="Tìm kiếm &amp; Điều hướng nhanh" onclick="openModal('modalQuickNav')">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7.5"/><line x1="20.5" y1="20.5" x2="16.4" y2="16.4"/></svg>
+                    </button>
+                    <button type="button" class="icon-circle-btn" title="Cấu hình Gemini API Key" onclick="openModal('modalGeminiKey')">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01A1.65 1.65 0 0 0 10 3.09V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                    </button>
+                    <a asp-controller="Home" asp-action="Members" class="btn-espresso-header" title="Quản trị viên: Lê Văn Hải">
+                        <span>Quản trị</span>
+                        <span class="cta-arrow-circle">→</span>
+                    </a>
+                </div>
+            </header>
+
+            <!-- Body Layout Grid: Full-Bleed Workspace + Floating Left Glass Rail -->
+            <div class="vertix-layout-grid">
+                <aside class="navy-rail-wrap" aria-label="Thanh công cụ nổi">
+                    <div class="navy-pill-rail">
+                        <div class="rail-group">
+                            <!-- 1. Tổng quan -->
+                            <a asp-controller="Home" asp-action="Index" class="navy-rail-btn @(activeTab == "Overview" ? "active" : "")">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1v-9.5z"/></svg>
+                                <span class="rail-tooltip">1. Tổng quan</span>
+                            </a>
+
+                            <!-- 2. Hội viên & Thẻ -->
+                            <a asp-controller="Home" asp-action="Members" class="navy-rail-btn @(activeTab == "Members" ? "active" : "")">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                <span class="rail-tooltip">2. Hội viên &amp; Thẻ</span>
+                            </a>
+
+                            <!-- 3. Check-in & ChatBoxAI -->
+                            <a asp-controller="Home" asp-action="Activity" class="navy-rail-btn @(activeTab == "Activity" ? "active" : "")">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                                @if (alertCount > 0)
+                                {
+                                    <span class="rail-badge">@alertCount</span>
+                                }
+                                <span class="rail-tooltip">3. Check-in &amp; ChatBoxAI</span>
+                            </a>
+
+                            <!-- 4. Gói tập & Dịch vụ -->
+                            <a asp-controller="Home" asp-action="Packages" class="navy-rail-btn @(activeTab == "Packages" ? "active" : "")">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6.5 6.5h11v11h-11z" opacity="0"/><path d="M6 7v10M18 7v10M3 9.5v5M21 9.5v5M6 12h12"/></svg>
+                                <span class="rail-tooltip">4. Gói tập &amp; Khu vực</span>
+                            </a>
+
+                            <!-- 5. Phân tích ML.NET -->
+                            <a asp-controller="Home" asp-action="Analytics" class="navy-rail-btn @(activeTab == "Analytics" ? "active" : "")">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                                <span class="rail-tooltip">5. Dự báo ML.NET</span>
+                            </a>
+
+                            <!-- 6. HLV & Lịch tập -->
+                            <a asp-controller="Home" asp-action="Trainers" class="navy-rail-btn @(activeTab == "Trainers" ? "active" : "")">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                <span class="rail-tooltip">6. HLV &amp; Lịch tập</span>
+                            </a>
+
+                            <!-- 7. Hóa đơn -->
+                            <a asp-controller="Home" asp-action="Invoices" class="navy-rail-btn @(activeTab == "Invoices" ? "active" : "")">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                                <span class="rail-tooltip">7. Hóa đơn &amp; Doanh thu</span>
+                            </a>
+
+                            <!-- 8. Rewards -->
+                            <a asp-controller="Home" asp-action="Program" class="navy-rail-btn @(activeTab == "Program" ? "active" : "")">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="8" r="5.5"/><path d="M15.4 12.6L17 22l-5-2.8L7 22l1.6-9.4"/></svg>
+                                <span class="rail-tooltip">8. Rewards &amp; Ưu đãi</span>
+                            </a>
+                        </div>
+
+                        <div class="rail-group">
+                            <div class="rail-divider"></div>
+                            <button type="button" class="navy-rail-btn" onclick="toggleGlobalTheme()">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                                <span class="rail-tooltip">Đổi Sáng / Tối</span>
+                            </button>
+                            <a href="http://localhost:5023/swagger" target="_blank" class="navy-rail-btn">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                                <span class="rail-tooltip">Swagger REST API</span>
+                            </a>
+                        </div>
+                    </div>
+                </aside>
+
+                <main class="vertix-main">
+                    @if (!isOverview)
+                    {
+                        <div class="vertix-workspace vertix-subpage-workspace">
+                            @if (TempData["ToastMsg"] != null)
+                            {
+                                var ok = (TempData["ToastOk"] as bool?) ?? true;
+                                <div class="toast-banner @(ok ? "toast-ok" : "toast-err")">@TempData["ToastMsg"]</div>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(pageModel?.ErrorMessage))
+                            {
+                                <div class="toast-banner toast-err">@pageModel!.ErrorMessage</div>
+                            }
+                            @RenderBody()
+                        </div>
+                    }
+                    else
+                    {
+                        @if (TempData["ToastMsg"] != null || !string.IsNullOrWhiteSpace(pageModel?.ErrorMessage))
+                        {
+                            <div class="vertix-overview-toast-wrap">
+                                @if (TempData["ToastMsg"] != null)
+                                {
+                                    var ok = (TempData["ToastOk"] as bool?) ?? true;
+                                    <div class="toast-banner @(ok ? "toast-ok" : "toast-err")">@TempData["ToastMsg"]</div>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(pageModel?.ErrorMessage))
+                                {
+                                    <div class="toast-banner toast-err">@pageModel!.ErrorMessage</div>
+                                }
+                            </div>
+                        }
+                        @RenderBody()
+                    }
+                </main>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Cấu hình Gemini Key -->
+    <div id="modalGeminiKey" class="modal-backdrop">
+        <div class="modal-box">
+            <h3 style="margin-top:0; font-size:20px; font-family:var(--font-serif);">Cấu hình Gemini API Key (Tùy chọn)</h3>
+            <p style="font-size:14.5px; color:var(--text-sub); line-height:1.55;">
+                Hệ thống mặc định chạy <strong>ML.NET Offline AI</strong> để phân loại câu hỏi &amp; đọc dữ liệu SQL Server.
+                Nếu bạn nhập khóa Gemini API cá nhân tại đây, ChatBoxAI sẽ kết hợp sức mạnh LLM của Gemini.
+            </p>
+            <input id="geminiKeyInput" type="password" class="form-input" placeholder="Dán Gemini API Key (AIza...) hoặc để trống..." />
+            <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
+                <button type="button" class="btn-outline-sm" onclick="closeModal('modalGeminiKey')">Đóng</button>
+                <button type="button" class="btn-primary-orange" onclick="saveGeminiKey()">Lưu cấu hình</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Điều hướng nhanh -->
+    <div id="modalQuickNav" class="modal-backdrop">
+        <div class="modal-box">
+            <h3 style="margin-top:0; font-size:20px; font-family:var(--font-serif);">Điều hướng nhanh 8 phân hệ Vertix Club</h3>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px;">
+                <a asp-action="Index" class="btn-outline-sm">📊 1. Tổng quan Dashboard</a>
+                <a asp-action="Members" class="btn-outline-sm">👥 2. Quản lý 20 Hội viên</a>
+                <a asp-action="Activity" class="btn-outline-sm">💬 3. Check-in &amp; ChatBoxAI</a>
+                <a asp-action="Packages" class="btn-outline-sm">💳 4. 8 Gói tập CLB</a>
+                <a asp-action="Trainers" class="btn-outline-sm">🏋️ 5. 6 HLV &amp; 12 Lịch tập</a>
+                <a asp-action="Invoices" class="btn-outline-sm">🧾 6. Hóa đơn &amp; Doanh thu</a>
+                <a asp-action="Analytics" class="btn-outline-sm">🤖 7. Dự báo ML.NET</a>
+                <a asp-action="Program" class="btn-outline-sm">🏆 8. Rewards &amp; Đổi điểm</a>
+            </div>
+            <div style="display:flex; justify-content:flex-end; margin-top:16px;">
+                <button type="button" class="btn-outline-sm" onclick="closeModal('modalQuickNav')">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="~/js/vertix-gym.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,68 @@
+using Microsoft.AspNetCore.Mvc;
+using QuanLyPhongGym_API.Data;
+using QuanLyPhongGym_API.Models;
+
+namespace QuanLyPhongGym_API.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+public class HoiVienController : ControllerBase
+{
+    private readonly GymDbHelper _db;
+
+    public HoiVienController(GymDbHelper db)
+    {
+        _db = db;
+    }
+
+    [HttpGet]
+    public async Task<ActionResult<List<HoiVien>>> GetAll()
+        => Ok(await _db.GetAllHoiVienAsync());
+
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<HoiVien>> GetById(int id)
+    {
+        var hv = await _db.GetHoiVienByIdAsync(id);
+        return hv is null ? NotFound() : Ok(hv);
+    }
+
+    [HttpPost]
+    public async Task<ActionResult<HoiVien>> Create([FromBody] HoiVien hv)
+    {
+        if (string.IsNullOrWhiteSpace(hv.HoTen) || string.IsNullOrWhiteSpace(hv.Sdt))
+            return BadRequest("Vui lòng nhập họ tên và số điện thoại hội viên.");
+        var newId = await _db.InsertHoiVienAsync(hv);
+        var created = await _db.GetHoiVienByIdAsync(newId);
+        return CreatedAtAction(nameof(GetById), new { id = newId }, created);
+    }
+
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> Update(int id, [FromBody] HoiVien hv)
+    {
+        hv.MaHv = id;
+        var rows = await _db.UpdateHoiVienAsync(hv);
+        return rows == 0 ? NotFound() : Ok(await _db.GetHoiVienByIdAsync(id));
+    }
+
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var rows = await _db.DeleteHoiVienAsync(id);
+        return rows == 0 ? NotFound() : NoContent();
+    }
+
+    [HttpPost("{id:int}/checkin")]
+    public async Task<IActionResult> CheckIn(int id, [FromQuery] string khuVuc = "Khu Tạ & Máy Tầng 1")
+    {
+        var ok = await _db.CheckInAsync(id, khuVuc);
+        return ok ? Ok(new { message = "Check-in thành công (+50 điểm)!" }) : NotFound("Không tìm thấy hội viên.");
+    }
+
+    [HttpPost("doidiem")]
+    public async Task<IActionResult> DoiDiem([FromBody] DoiDiemRequest req)
+    {
+        var (ok, message, remaining) = await _db.DoiDiemAsync(req);
+        if (!ok) return BadRequest(new { message, remaining });
+        return Ok(new { message, remaining });
+    }
+}

@@ -1,0 +1,186 @@
+@model QuanLyPhongGym_Web.Models.OverviewPageVm
+@{
+    ViewData["Title"] = "Tổng quan";
+    var o = Model.Overview;
+    var ml = Model.MlSummary;
+    var maxChart = Math.Max(1m, Math.Max(o.BieuDoDoanhThu.DefaultIfEmpty().Max(x => x?.DoanhThu ?? 0m), ml.PredictedNextMonthRevenue));
+
+    var defaultZones = new[]
+    {
+        "Khu Tạ & Máy Tầng 1",
+        "Phòng PT Cá Nhân",
+        "Yoga & Pilates Studio",
+        "Sân Boxing Zone"
+    };
+
+    var groupedCounts = o.HoatDongGanDay
+        .GroupBy(c => string.IsNullOrWhiteSpace(c.KhuVuc) ? "Khu Tạ & Máy Tầng 1" : c.KhuVuc.Trim())
+        .ToDictionary(g => g.Key, g => g.Count(), StringComparer.OrdinalIgnoreCase);
+
+    var allZoneNames = defaultZones
+        .Concat(groupedCounts.Keys.Where(k => !defaultZones.Any(d => d.Equals(k, StringComparison.OrdinalIgnoreCase))))
+        .Take(4)
+        .ToList();
+
+    var maxZoneCount = Math.Max(1, allZoneNames.Max(z => groupedCounts.TryGetValue(z, out var c) ? c : 0));
+    var zoneStats = allZoneNames.Select(z =>
+    {
+        var cnt = groupedCounts.TryGetValue(z, out var val) ? val : 0;
+        var pct = cnt == 0 ? 8 : Math.Max(14, (int)Math.Round(cnt * 100.0 / maxZoneCount));
+        return new { KhuVuc = z, Count = cnt, Pct = pct };
+    }).ToList();
+
+    var pkgImages = new[] { "pkg_starter.jpg", "zone_yoga.jpg", "pkg_vip.jpg", "zone_boxing.jpg" };
+}
+
+<!-- 1. VERTIX CLUB HERO + 3 FLOATING GLASS CARDS -->
+<section class="vertix-club-stage motion-card">
+    <div class="vertix-hero-frame">
+        <img src="~/images/gym_hero_luxury.jpg" class="vertix-hero-bg" alt="Vertix Club Sanctuary" />
+        <div class="vertix-hero-scrim">
+            <h1 class="vertix-hero-headline">
+                Chào Ông Chủ
+                <em>Buổi Sáng</em>
+            </h1>
+        </div>
+    </div>
+
+    <div class="vertix-hero-cards">
+        <!-- Left Card -->
+        <a asp-action="Trainers" class="club-glass-card club-photo-card motion-card" style="animation-delay:0.06s;">
+            <img src="~/images/pkg_vip.jpg" alt="Phòng PT 1-1" class="club-photo-thumb" />
+            <div class="club-photo-meta">
+                <div class="club-photo-title">Phòng PT 1-1</div>
+                <div class="club-photo-sub">@o.CheckInHomNay lượt check-in</div>
+            </div>
+            <span class="btn-circle-arrow">→</span>
+        </a>
+
+        <!-- Center Card -->
+        <div class="club-glass-card club-center-widget motion-card" style="animation-delay:0.10s;">
+            <div class="club-metrics-strip">
+                <div class="club-metric-cell">
+                    <span class="club-metric-lbl">Hội viên</span>
+                    <span class="club-metric-val">@o.HoiVienHoatDong/@o.TongHoiVien</span>
+                </div>
+                <div class="club-metric-cell">
+                    <span class="club-metric-lbl">Doanh thu</span>
+                    <span class="club-metric-val">@((o.DoanhThuThangNay / 1000000m).ToString("0.0"))M</span>
+                </div>
+                <div class="club-metric-cell">
+                    <span class="club-metric-lbl">Rủi ro</span>
+                    <span class="club-metric-val">@ml.HighRiskCount người</span>
+                </div>
+            </div>
+            <a asp-action="Analytics" class="btn-center-espresso">Phân tích AI &amp; Dự báo &nbsp;→</a>
+        </div>
+
+        <!-- Right Card -->
+        <a asp-action="Packages" class="club-glass-card club-photo-card motion-card" style="animation-delay:0.14s;">
+            <img src="~/images/zone_yoga.jpg" alt="Yoga & Boxing" class="club-photo-thumb" />
+            <div class="club-photo-meta">
+                <div class="club-photo-title">Yoga &amp; Boxing</div>
+                <div class="club-photo-sub">Dự báo: @((ml.PredictedNextMonthRevenue / 1000000m).ToString("0.0"))M</div>
+            </div>
+            <span class="btn-circle-arrow">→</span>
+        </a>
+    </div>
+</section>
+
+<!-- 2. HÀNG VISUAL GỌN: BIỂU ĐỒ DOANH THU + 4 KHU VỰC & CHỈ SỐ NHANH -->
+<div class="vertix-workspace">
+<div class="overview-grid">
+    <!-- Biểu đồ 6 tháng + Dự báo -->
+    <div class="stats-card motion-card" style="animation-delay:0.12s; display:flex; flex-direction:column; justify-content:space-between;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div class="card-title-lg">Doanh thu 6 tháng &amp; Dự báo</div>
+            <span class="badge-pill badge-gold">+@(ml.ForecastGrowthPercent)% T+1</span>
+        </div>
+
+        <div class="chart-canvas-wrap" style="height:245px;">
+            @foreach (var pt in o.BieuDoDoanhThu)
+            {
+                var pct = Math.Max(14, (int)Math.Round(pt.DoanhThu * 100m / maxChart));
+                <div class="chart-bar-col">
+                    <div class="chart-bar-val">@((pt.DoanhThu / 1000000m).ToString("0.0"))M</div>
+                    <div class="chart-bar" data-bar-height="@(pct)%" title="@pt.NhanThang: @pt.DoanhThu.ToString("N0") đ"></div>
+                    <div class="chart-bar-label">@pt.NhanThang</div>
+                </div>
+            }
+            @{
+                var forecastPct = Math.Max(18, (int)Math.Round(ml.PredictedNextMonthRevenue * 100m / maxChart));
+            }
+            <div class="chart-bar-col">
+                <div class="chart-bar-val" style="color:var(--accent-orange);">@((ml.PredictedNextMonthRevenue / 1000000m).ToString("0.0"))M</div>
+                <div class="chart-bar forecast" data-bar-height="@(forecastPct)%" title="Dự báo ML.NET: @ml.PredictedNextMonthRevenue.ToString("N0") đ"></div>
+                <div class="chart-bar-label" style="color:var(--accent-orange);">Dự báo</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mật độ 4 Khu vực Tập + 2 Thẻ Cảnh báo gọn -->
+    <div class="stats-card motion-card" style="animation-delay:0.16s; display:flex; flex-direction:column; justify-content:space-between; gap:14px;">
+        <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:14px;">
+                <div class="card-title-lg">4 Khu vực Tập</div>
+                <a asp-action="Activity" class="btn-outline-sm">Check-in &amp; AI →</a>
+            </div>
+
+            <div class="zone-grid-2x2">
+                @foreach (var z in zoneStats)
+                {
+                    <div style="padding:11px 13px; border-radius:14px; background:var(--panel-muted); border:1px solid var(--border-color);">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:13px; font-weight:700; margin-bottom:7px;">
+                            <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">@z.KhuVuc</span>
+                            <span style="color:var(--accent-orange); white-space:nowrap;">@z.Count</span>
+                        </div>
+                        <div class="progress-track"><div class="progress-fill" style="width:@(z.Pct)%;"></div></div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="kpi-subgrid">
+            <a asp-action="Analytics" class="orange-hero-card" style="padding:15px 18px; text-decoration:none; display:block;">
+                <div style="font-size:11.5px; font-weight:700; opacity:0.9;">NGUY CƠ BỎ TẬP</div>
+                <div style="font-size:28px; font-weight:900; margin:2px 0;" data-countup="@ml.HighRiskCount">0</div>
+                <div style="font-size:12.5px; opacity:0.95;">Xem chi tiết →</div>
+            </a>
+            <a asp-action="Members" style="padding:15px 18px; border-radius:20px; background:var(--panel-muted); border:1px solid var(--border-color); text-decoration:none; color:var(--text-main); display:flex; flex-direction:column; justify-content:space-between;">
+                <div class="kpi-label" style="font-size:11.5px;">SẮP HẾT HẠN</div>
+                <div style="font-size:28px; font-weight:900; margin:2px 0;" data-countup="@o.SapHetHanCount">0</div>
+                <div class="kpi-trend-warn" style="font-size:12.5px;">Gia hạn ngay →</div>
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- 3. GÓI TẬP NỔI BẬT (TỐI GIẢN, ÍT CHỮ, TẬP TRUNG HÌNH ẢNH) -->
+<div style="display:flex; justify-content:space-between; align-items:center; margin-top:22px;">
+    <h2 class="section-heading" style="margin:0;">Gói tập Nổi bật</h2>
+    <a asp-action="Packages" class="btn-outline-sm">Tất cả @Model.GoiTaps.Count gói →</a>
+</div>
+<div class="showcase-row">
+    @{
+        var topPkgs = Model.GoiTaps.Take(4).ToList();
+    }
+    @for (int i = 0; i < topPkgs.Count; i++)
+    {
+        var g = topPkgs[i];
+        var img = pkgImages[i % pkgImages.Length];
+        <a asp-action="Packages" class="media-card motion-card" style="text-decoration:none; color:var(--text-main); animation-delay:@((0.12 + i * 0.04).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))s;">
+            <img src="~/images/@img" alt="@g.TenGoi" />
+            <div class="media-card-body" style="padding:14px 16px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                    <strong style="font-size:15px;">@g.TenGoi</strong>
+                    <span class="badge-pill badge-gold">+@g.DiemThuong pts</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:12px;">
+                    <span style="font-weight:800; color:var(--accent-orange); font-size:16px;">@g.Gia.ToString("N0") đ</span>
+                    <span class="btn-circle-arrow" style="width:30px; height:30px; font-size:13px;">→</span>
+                </div>
+            </div>
+        </a>
+    }
+</div>
+</div>

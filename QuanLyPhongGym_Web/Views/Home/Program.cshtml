@@ -1,0 +1,235 @@
+@model QuanLyPhongGym_Web.Models.ProgramPageVm
+@{
+    ViewData["Title"] = "Rewards Program";
+    var hv = Model.ActiveMember;
+}
+
+<div class="overview-header motion-card">
+    <div>
+        <h1 class="overview-greeting">Rewards Program &amp; Đặc quyền</h1>
+        <p class="overview-sub">Tích điểm check-in (+50 pts) và quy đổi đặc quyền cho @hv.HoTen</p>
+    </div>
+    <form method="get" asp-action="Program" style="display:flex; gap:10px; align-items:center;">
+        <select name="hvId" class="form-input" style="min-width:250px;" onchange="this.form.submit()">
+            @foreach (var m in Model.HoiViens)
+            {
+                <option value="@m.MaHv" selected="@(m.MaHv == hv.MaHv)">@m.HoTen (@m.HangThanhVien • @m.DiemTichLuy.ToString("N0") pts)</option>
+            }
+        </select>
+    </form>
+</div>
+
+<div class="program-top-grid">
+    <div class="orange-hero-card motion-card" style="display:flex; flex-direction:column; justify-content:space-between; min-height:208px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="badge-pill" style="background:rgba(255,255,255,0.24); color:#fff; font-size:13.5px;">🏅 @hv.HangThanhVien Member</span>
+            <span style="font-size:14px; font-weight:700; opacity:0.95;">Mã thẻ: @hv.MaThe</span>
+        </div>
+
+        <div style="margin:14px 0;">
+            <span style="font-size:48px; font-weight:900; letter-spacing:-1px;" data-countup="@hv.DiemTichLuy">0</span>
+            <span style="font-size:20px; font-weight:700; opacity:0.92; margin-left:6px;">points</span>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            <button type="button" class="btn-white-pill" onclick="openModal('modalRedeem')">Đổi điểm tự chọn</button>
+            <span style="font-size:14px; opacity:0.92;">@(hv.TenGoi ?? "Chưa đăng ký gói")</span>
+        </div>
+    </div>
+
+    <div class="stats-card motion-card" style="animation-delay:0.08s;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
+            <div class="card-title-lg">Đặc quyền theo Hạng</div>
+            <div style="display:flex; gap:6px;">
+                <button type="button" class="subtab-btn tier-tab-btn" onclick="switchTierTab('Silver', this)">Silver</button>
+                <button type="button" class="subtab-btn tier-tab-btn active" onclick="switchTierTab('Gold', this)">Gold</button>
+                <button type="button" class="subtab-btn tier-tab-btn" onclick="switchTierTab('Platinum', this)">Platinum</button>
+            </div>
+        </div>
+
+        <div id="tier-Silver" class="tier-pane" style="display:none; font-size:14.5px; color:var(--text-sub); line-height:1.9;">
+            <div>✓ +50 pts mỗi lượt Check-in CLB</div>
+            <div>✓ Đo InBody miễn phí 1 lần / tháng</div>
+            <div>✓ Quà sinh nhật nước điện giải</div>
+        </div>
+        <div id="tier-Gold" class="tier-pane" style="font-size:14.5px; color:var(--text-sub); line-height:1.9;">
+            <div>✓ Nhân <strong>1.5x điểm thưởng</strong> khi gia hạn</div>
+            <div>✓ 2 vé tập thử miễn phí cho bạn bè / tháng</div>
+            <div>✓ Ưu tiên khung giờ vàng PT 17:00 – 20:00</div>
+        </div>
+        <div id="tier-Platinum" class="tier-pane" style="display:none; font-size:14.5px; color:var(--text-sub); line-height:1.9;">
+            <div>✓ Nhân đôi điểm (<strong>2x Points</strong>) mọi giao dịch</div>
+            <div>✓ Tặng 4 buổi PT chuyên sâu &amp; InBody / quý</div>
+            <div>✓ Giảm 20% phụ kiện &amp; VIP Recovery Zone</div>
+        </div>
+    </div>
+</div>
+
+<!-- 6 Visual Offers + Compact Points Feed -->
+<div class="program-bottom-grid">
+    <div class="stats-card motion-card" style="animation-delay:0.12s;">
+        <div class="card-title-lg">Ưu đãi dành riêng cho @hv.HoTen</div>
+        <div style="font-size:13.5px; color:var(--text-sub); margin-top:4px;">Chọn Activate để đổi điểm ngay</div>
+
+        <div class="offers-row">
+            <div class="offer-tile">
+                <img src="~/images/pkg_vip.jpg" alt="1 buổi PT 1-1" class="offer-thumb" />
+                <div>
+                    <div style="font-weight:800; font-size:15px;">1 buổi PT 1-1 chuyên sâu</div>
+                    <div style="font-size:13px; color:var(--text-sub); margin-top:4px;">1.500 điểm</div>
+                </div>
+                <form asp-action="RedeemPoints" method="post" style="margin:0;">
+                    <input type="hidden" name="maHv" value="@hv.MaHv" />
+                    <input type="hidden" name="soDiem" value="1500" />
+                    <input type="hidden" name="tieuDe" value="Đổi ưu đãi - 1 buổi PT 1-1 chuyên sâu" />
+                    <button type="submit" class="btn-primary-orange" style="width:100%;">Activate</button>
+                </form>
+            </div>
+
+            <div class="offer-tile">
+                <img src="~/images/gym_hero_luxury.jpg" alt="Voucher gia hạn" class="offer-thumb" />
+                <div>
+                    <div style="font-weight:800; font-size:15px;">Voucher gia hạn 200K</div>
+                    <div style="font-size:13px; color:var(--text-sub); margin-top:4px;">2.000 điểm</div>
+                </div>
+                <form asp-action="RedeemPoints" method="post" style="margin:0;">
+                    <input type="hidden" name="maHv" value="@hv.MaHv" />
+                    <input type="hidden" name="soDiem" value="2000" />
+                    <input type="hidden" name="tieuDe" value="Đổi ưu đãi - Voucher gia hạn 200K" />
+                    <button type="submit" class="btn-primary-orange" style="width:100%;">Activate</button>
+                </form>
+            </div>
+
+            <div class="offer-tile">
+                <img src="~/images/pkg_starter.jpg" alt="Combo Whey" class="offer-thumb" />
+                <div>
+                    <div style="font-weight:800; font-size:15px;">Combo Whey + Bình lắc</div>
+                    <div style="font-size:13px; color:var(--text-sub); margin-top:4px;">800 điểm</div>
+                </div>
+                <form asp-action="RedeemPoints" method="post" style="margin:0;">
+                    <input type="hidden" name="maHv" value="@hv.MaHv" />
+                    <input type="hidden" name="soDiem" value="800" />
+                    <input type="hidden" name="tieuDe" value="Đổi ưu đãi - Combo Whey + Bình lắc" />
+                    <button type="submit" class="btn-primary-orange" style="width:100%;">Activate</button>
+                </form>
+            </div>
+
+            <div class="offer-tile">
+                <img src="~/images/zone_boxing.jpg" alt="Buổi Boxing" class="offer-thumb" />
+                <div>
+                    <div style="font-weight:800; font-size:15px;">1 buổi Muay Thai / Boxing</div>
+                    <div style="font-size:13px; color:var(--text-sub); margin-top:4px;">1.000 điểm</div>
+                </div>
+                <form asp-action="RedeemPoints" method="post" style="margin:0;">
+                    <input type="hidden" name="maHv" value="@hv.MaHv" />
+                    <input type="hidden" name="soDiem" value="1000" />
+                    <input type="hidden" name="tieuDe" value="Đổi ưu đãi - 1 buổi Muay Thai / Boxing" />
+                    <button type="submit" class="btn-primary-orange" style="width:100%;">Activate</button>
+                </form>
+            </div>
+
+            <div class="offer-tile">
+                <img src="~/images/zone_yoga.jpg" alt="Yoga & Sauna" class="offer-thumb" />
+                <div>
+                    <div style="font-weight:800; font-size:15px;">Vé Sauna Đá muối VIP</div>
+                    <div style="font-size:13px; color:var(--text-sub); margin-top:4px;">600 điểm</div>
+                </div>
+                <form asp-action="RedeemPoints" method="post" style="margin:0;">
+                    <input type="hidden" name="maHv" value="@hv.MaHv" />
+                    <input type="hidden" name="soDiem" value="600" />
+                    <input type="hidden" name="tieuDe" value="Đổi ưu đãi - Vé Sauna Đá muối VIP" />
+                    <button type="submit" class="btn-primary-orange" style="width:100%;">Activate</button>
+                </form>
+            </div>
+
+            <div class="offer-tile">
+                <img src="~/images/member_lifestyle_lounge.jpg" alt="Đo InBody Pro" class="offer-thumb" />
+                <div>
+                    <div style="font-weight:800; font-size:15px;">Tư vấn Dinh dưỡng &amp; InBody</div>
+                    <div style="font-size:13px; color:var(--text-sub); margin-top:4px;">500 điểm</div>
+                </div>
+                <form asp-action="RedeemPoints" method="post" style="margin:0;">
+                    <input type="hidden" name="maHv" value="@hv.MaHv" />
+                    <input type="hidden" name="soDiem" value="500" />
+                    <input type="hidden" name="tieuDe" value="Đổi ưu đãi - Tư vấn Dinh dưỡng & InBody" />
+                    <button type="submit" class="btn-primary-orange" style="width:100%;">Activate</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="stats-card motion-card" style="animation-delay:0.16s;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <div class="card-title-lg">Lịch sử Điểm</div>
+            @if (Model.PointHistory.Count > 6)
+            {
+                <button type="button" class="btn-outline-sm" onclick="openModal('modalAllPoints')">Xem tất cả (@Model.PointHistory.Count)</button>
+            }
+            else
+            {
+                <span class="badge-pill badge-gold">@Model.PointHistory.Count giao dịch</span>
+            }
+        </div>
+        <div class="compact-feed-grid">
+            @foreach (var item in Model.PointHistory.Take(6))
+            {
+                var isPlus = item.SoDiem >= 0;
+                <div class="compact-feed-item">
+                    <div style="min-width:0;">
+                        <div class="compact-feed-title">@item.TieuDe</div>
+                        <div class="compact-feed-sub">@item.NgayGd</div>
+                    </div>
+                    <span class="badge-pill @(isPlus ? "badge-ok" : "badge-warn")" style="white-space:nowrap;">
+                        @(isPlus ? $"+{item.SoDiem:N0}" : item.SoDiem.ToString("N0")) pts
+                    </span>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Modal Toàn bộ Lịch sử Điểm -->
+<div id="modalAllPoints" class="modal-backdrop" onclick="if (event.target === this) closeModal('modalAllPoints')">
+    <div class="modal-box modal-box-lg">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <h3 style="margin:0; font-family:var(--font-serif); font-size:24px;">Lịch sử Tích &amp; Đổi điểm (@Model.PointHistory.Count)</h3>
+            <button type="button" class="btn-outline-sm" onclick="closeModal('modalAllPoints')">✕ Đóng</button>
+        </div>
+        <div class="compact-feed-grid" style="max-height:62vh; overflow-y:auto; padding-right:4px;">
+            @foreach (var item in Model.PointHistory)
+            {
+                var isPlus = item.SoDiem >= 0;
+                <div class="compact-feed-item">
+                    <div style="min-width:0;">
+                        <div class="compact-feed-title">@item.TieuDe</div>
+                        <div class="compact-feed-sub">@item.NgayGd</div>
+                    </div>
+                    <span class="badge-pill @(isPlus ? "badge-ok" : "badge-warn")" style="white-space:nowrap;">
+                        @(isPlus ? $"+{item.SoDiem:N0}" : item.SoDiem.ToString("N0")) pts
+                    </span>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Modal Đổi điểm Tùy chọn -->
+<div id="modalRedeem" class="modal-backdrop" onclick="if (event.target === this) closeModal('modalRedeem')">
+    <div class="modal-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <h3 style="margin:0; font-family:var(--font-serif); font-size:22px;">Đổi điểm Rewards Program</h3>
+            <button type="button" class="btn-outline-sm" onclick="closeModal('modalRedeem')">✕</button>
+        </div>
+        <form asp-action="RedeemPoints" method="post" style="display:flex; flex-direction:column; gap:12px;">
+            <input type="hidden" name="maHv" value="@hv.MaHv" />
+            <label style="font-size:14px; font-weight:700;">Phần quà / Dịch vụ</label>
+            <input name="tieuDe" class="form-input" value="Đổi gói nước Whey &amp; Khăn VIP" required />
+            <label style="font-size:14px; font-weight:700;">Số điểm cần đổi</label>
+            <input name="soDiem" type="number" class="form-input" value="500" min="100" required />
+            <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:8px;">
+                <button type="button" class="btn-outline-sm" onclick="closeModal('modalRedeem')">Hủy</button>
+                <button type="submit" class="btn-primary-orange">Xác nhận đổi điểm</button>
+            </div>
+        </form>
+    </div>
+</div>

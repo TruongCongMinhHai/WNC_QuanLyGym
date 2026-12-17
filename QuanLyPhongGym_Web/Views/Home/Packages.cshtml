@@ -1,0 +1,205 @@
+@model QuanLyPhongGym_Web.Models.ManagePageVm
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Gói tập & Dịch vụ";
+    var pkgImages = new[]
+    {
+        "pkg_starter.jpg",
+        "zone_yoga.jpg",
+        "pkg_vip.jpg",
+        "member_lifestyle_strength.jpg",
+        "member_lifestyle_pilates.jpg",
+        "zone_boxing.jpg",
+        "member_lifestyle_lounge.jpg",
+        "gym_hero_luxury.jpg"
+    };
+}
+
+<div class="hero-photo-banner motion-card" style="height:152px;">
+    <img src="~/images/zone_yoga.jpg" alt="Gói tập Gym" style="object-position: center 45%;" />
+    <div class="hero-photo-overlay">
+        <div>
+            <h1 class="overview-greeting" style="color:#ffffff;">Gói tập &amp; Dịch vụ Hội viên</h1>
+            <p style="margin:6px 0 0; font-size:14.5px; color:rgba(255,255,255,0.9);">
+                @Model.GoiTaps.Count gói tập linh hoạt từ Sinh viên, Yoga, Boxing đến VIP PT 1-1
+            </p>
+        </div>
+        <button type="button" class="btn-primary-orange" onclick="openModal('modalAddPackage')">+ Thêm gói tập mới</button>
+    </div>
+</div>
+
+<!-- 3-Column Editorial Packages Grid (No redundant bottom table or long paragraph text) -->
+<div class="stats-card motion-card" style="padding:20px 22px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:6px;">
+        <div>
+            <div class="card-title-lg">Danh sách Gói tập Vertix Club (@Model.GoiTaps.Count gói)</div>
+            <div style="font-size:13.5px; color:var(--text-sub);">Chọn thẻ gói tập để xem quyền lợi chi tiết hoặc đăng ký nhanh cho hội viên</div>
+        </div>
+    </div>
+
+    <div class="members-visual-grid">
+        @for (int i = 0; i < Model.GoiTaps.Count; i++)
+        {
+            var g = Model.GoiTaps[i];
+            var img = Url.Content($"~/images/{pkgImages[i % pkgImages.Length]}");
+            var enrolledCount = Model.HoiViens.Count(h => h.MaGoiHienTai == g.MaGoi);
+            var pkgPayload = JsonSerializer.Serialize(new
+            {
+                maGoi = g.MaGoi,
+                tenGoi = g.TenGoi,
+                thoiHanNgay = g.ThoiHanNgay,
+                gia = g.Gia,
+                soBuoiPt = g.SoBuoiPt,
+                diemThuong = g.DiemThuong,
+                moTa = g.MoTa,
+                enrolledCount
+            });
+
+            <article class="member-grid-card"
+                     data-package="@pkgPayload"
+                     data-photo="@img"
+                     onclick="openPackageDetailFromCard(this)">
+                <div class="member-cover-wrap">
+                    <img src="@img" alt="@g.TenGoi" loading="lazy" />
+                    <div class="member-cover-scrim"></div>
+                    <div class="member-cover-badges">
+                        <span class="badge-pill badge-navy">@g.ThoiHanNgay ngày</span>
+                        <span class="badge-pill badge-gold">+@g.DiemThuong pts</span>
+                    </div>
+                    <div class="member-cover-meta">
+                        <span>@g.SoBuoiPt buổi PT</span>
+                        <span>@enrolledCount hội viên</span>
+                    </div>
+                </div>
+                <div class="member-card-body">
+                    <div>
+                        <h3 class="member-card-name">@g.TenGoi</h3>
+                        <div style="font-weight:900; color:var(--accent-orange); font-size:20px; margin-top:6px;">
+                            @g.Gia.ToString("N0") đ
+                        </div>
+                    </div>
+
+                    <div class="member-card-footer">
+                        <button type="button" class="btn-outline-sm" onclick="event.stopPropagation(); openPackageDetailFromCard(this.closest('.member-grid-card'))">
+                            Chi tiết
+                        </button>
+                        <button type="button" class="member-detail-trigger" onclick="event.stopPropagation(); document.getElementById('renewMaGoi').value='@g.MaGoi'; openModal('modalQuickEnroll');">
+                            Đăng ký →
+                        </button>
+                    </div>
+                </div>
+            </article>
+        }
+    </div>
+</div>
+
+<!-- Modal Chi tiết Quyền lợi Gói tập -->
+<div id="modalPackageDetail" class="modal-backdrop" onclick="if (event.target === this) closeModal('modalPackageDetail')">
+    <div class="modal-box modal-box-lg">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:14px; margin-bottom:16px;">
+            <div style="display:flex; gap:14px; align-items:center;">
+                <img id="pkgDetailCover" src="~/images/pkg_vip.jpg" alt="Gói tập" style="width:62px; height:62px; border-radius:16px; object-fit:cover; border:2px solid var(--accent-bronze);" />
+                <div>
+                    <h3 id="pkgDetailTitle" style="margin:0; font-family:var(--font-serif); font-size:24px;">Chi tiết Gói tập</h3>
+                    <div id="pkgDetailPrice" style="font-size:18px; color:var(--accent-orange); margin-top:4px; font-weight:900;">-</div>
+                </div>
+            </div>
+            <button type="button" class="btn-outline-sm" onclick="closeModal('modalPackageDetail')">✕ Đóng</button>
+        </div>
+
+        <div class="member-detail-stats" style="margin-bottom:16px;">
+            <div class="member-stat-tile">
+                <div class="member-stat-label">Thời hạn sử dụng</div>
+                <div id="pkgDetailDays" class="member-stat-val">-</div>
+            </div>
+            <div class="member-stat-tile">
+                <div class="member-stat-label">Số buổi PT 1-1</div>
+                <div id="pkgDetailPt" class="member-stat-val">-</div>
+            </div>
+            <div class="member-stat-tile">
+                <div class="member-stat-label">Điểm thưởng Loyalty</div>
+                <div id="pkgDetailPoints" class="member-stat-val">-</div>
+            </div>
+            <div class="member-stat-tile">
+                <div class="member-stat-label">Đang sử dụng</div>
+                <div id="pkgDetailEnrolled" class="member-stat-val">-</div>
+            </div>
+        </div>
+
+        <div class="member-renew-panel" style="margin-bottom:18px;">
+            <div style="font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:0.4px; color:var(--text-sub); margin-bottom:6px;">
+                Quyền lợi &amp; Mô tả gói
+            </div>
+            <div id="pkgDetailDesc" style="font-size:15px; font-weight:600; color:var(--text-main); line-height:1.5;">-</div>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
+            <button type="button" class="btn-outline-sm" onclick="closeModal('modalPackageDetail')">Đóng</button>
+            <button type="button" class="btn-primary-orange" onclick="enrollFromPackageDetail()">Đăng ký cho Hội viên →</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Đăng ký Gói cho Hội viên -->
+<div id="modalQuickEnroll" class="modal-backdrop" onclick="if (event.target === this) closeModal('modalQuickEnroll')">
+    <div class="modal-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <h3 style="margin:0; font-family:var(--font-serif); font-size:22px;">Đăng ký / Gia hạn Gói tập</h3>
+            <button type="button" class="btn-outline-sm" onclick="closeModal('modalQuickEnroll')">✕</button>
+        </div>
+        <form asp-action="RenewPackage" method="post" style="display:flex; flex-direction:column; gap:12px;">
+            <input type="hidden" name="returnAction" value="Packages" />
+            <label style="font-weight:700; font-size:14px;">Chọn Hội viên</label>
+            <select name="maHv" class="form-input">
+                @foreach (var hv in Model.HoiViens)
+                {
+                    <option value="@hv.MaHv">@hv.HoTen (@hv.MaThe - @hv.HangThanhVien)</option>
+                }
+            </select>
+            <label style="font-weight:700; font-size:14px;">Chọn Gói tập</label>
+            <select id="renewMaGoi" name="maGoi" class="form-input">
+                @foreach (var g in Model.GoiTaps)
+                {
+                    <option value="@g.MaGoi">@g.TenGoi - @g.Gia.ToString("N0") đ</option>
+                }
+            </select>
+            <label style="font-weight:700; font-size:14px;">Phương thức thanh toán</label>
+            <select name="phuongThuc" class="form-input">
+                <option>Chuyển khoản</option>
+                <option>Tiền mặt</option>
+                <option>Thẻ tín dụng</option>
+                <option>Ví VNPay</option>
+            </select>
+            <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:8px;">
+                <button type="button" class="btn-outline-sm" onclick="closeModal('modalQuickEnroll')">Hủy</button>
+                <button type="submit" class="btn-primary-orange">Xác nhận &amp; Xuất hóa đơn</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Thêm / Sửa Gói tập -->
+<div id="modalAddPackage" class="modal-backdrop" onclick="if (event.target === this) closeModal('modalAddPackage')">
+    <div class="modal-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <h3 style="margin:0; font-family:var(--font-serif); font-size:22px;">Thêm / Cập nhật Gói tập</h3>
+            <button type="button" class="btn-outline-sm" onclick="closeModal('modalAddPackage')">✕</button>
+        </div>
+        <form asp-action="SavePackage" method="post" style="display:flex; flex-direction:column; gap:12px;">
+            <input name="TenGoi" class="form-input" placeholder="Tên gói tập *" required />
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <input name="ThoiHanNgay" type="number" class="form-input" placeholder="Thời hạn (ngày)" value="30" required />
+                <input name="Gia" type="number" class="form-input" placeholder="Giá gói (VNĐ)" value="950000" required />
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <input name="SoBuoiPt" type="number" class="form-input" placeholder="Số buổi PT" value="2" required />
+                <input name="DiemThuong" type="number" class="form-input" placeholder="Điểm thưởng" value="500" required />
+            </div>
+            <input name="MoTa" class="form-input" placeholder="Mô tả quyền lợi gói tập..." required />
+            <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:8px;">
+                <button type="button" class="btn-outline-sm" onclick="closeModal('modalAddPackage')">Hủy</button>
+                <button type="submit" class="btn-primary-orange">Lưu gói tập</button>
+            </div>
+        </form>
+    </div>
+</div>

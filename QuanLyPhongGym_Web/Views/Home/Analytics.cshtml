@@ -1,0 +1,228 @@
+@model QuanLyPhongGym_Web.Models.ManagePageVm
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Phân tích ML.NET";
+    var ml = Model.MlSummary;
+    int highCount = ml.MemberPredictions.Count(p => p.RiskLevel == "Cao");
+    int medCount = ml.MemberPredictions.Count(p => p.RiskLevel == "Trung bình");
+    int lowCount = ml.MemberPredictions.Count(p => p.RiskLevel == "Thấp");
+
+    var cardPhotos = new[]
+    {
+        Url.Content("~/images/member_lifestyle_strength.jpg"),
+        Url.Content("~/images/member_lifestyle_pilates.jpg"),
+        Url.Content("~/images/member_lifestyle_lounge.jpg"),
+        Url.Content("~/images/zone_yoga.jpg"),
+        Url.Content("~/images/zone_boxing.jpg"),
+        Url.Content("~/images/pkg_vip.jpg"),
+        Url.Content("~/images/pkg_starter.jpg"),
+        Url.Content("~/images/gym_hero_luxury.jpg")
+    };
+}
+
+<div class="hero-photo-banner motion-card" style="height:148px;">
+    <img src="~/images/member_lifestyle_lounge.jpg" alt="Phân tích ML.NET" style="object-position: center 48%;" />
+    <div class="hero-photo-overlay">
+        <div>
+            <h1 class="overview-greeting" style="color:#ffffff;">Dự báo &amp; Rủi ro Hội viên (ML.NET)</h1>
+            <p style="margin:6px 0 0; font-size:14.5px; color:rgba(255,255,255,0.88);">
+                @ml.ModelInfo • Cập nhật lúc @ml.TrainedAt.ToString("HH:mm dd/MM/yyyy")
+            </p>
+        </div>
+        <form asp-action="RetrainMl" method="post" style="margin:0;">
+            <input type="hidden" name="returnAction" value="Analytics" />
+            <button type="submit" class="btn-primary-orange">🧠 Huấn luyện lại ML.NET</button>
+        </form>
+    </div>
+</div>
+
+<!-- 4 Compact ML KPI Cards -->
+<div class="grid-4 motion-card" style="margin-bottom:16px;">
+    <div class="orange-hero-card">
+        <div style="font-size:12.5px; font-weight:800; opacity:0.9;">DỰ BÁO DOANH THU THÁNG TỚI</div>
+        <div style="font-size:28px; font-weight:900; margin:8px 0 4px;" data-countup="@((long)ml.PredictedNextMonthRevenue)" data-suffix=" đ">0</div>
+        <div style="font-size:13.5px; opacity:0.95;">Tăng trưởng: <strong>@(ml.ForecastGrowthPercent >= 0 ? "+" : "")@ml.ForecastGrowthPercent%</strong></div>
+    </div>
+    <div class="stats-card">
+        <div class="kpi-label">Nguy cơ rời bỏ cao</div>
+        <div class="kpi-value" style="color:#dc2626;" data-countup="@highCount">0</div>
+        <div class="kpi-trend-warn">Ưu tiên giữ chân</div>
+    </div>
+    <div class="stats-card">
+        <div class="kpi-label">Nguy cơ trung bình</div>
+        <div class="kpi-value" style="color:var(--accent-orange);" data-countup="@medCount">0</div>
+        <div class="kpi-trend-warn">Nhắc lịch tập định kỳ</div>
+    </div>
+    <div class="stats-card">
+        <div class="kpi-label">Hội viên tích cực</div>
+        <div class="kpi-value" style="color:var(--emerald);" data-countup="@lowCount">0</div>
+        <div class="kpi-trend-up">Tiềm năng nâng hạng</div>
+    </div>
+</div>
+
+<!-- Compact 1-Row Model Engine Strip -->
+<div class="ml-engine-strip motion-card">
+    <div class="ml-engine-chip">
+        <div>
+            <div class="ml-engine-title">SdcaLogisticRegression</div>
+            <div class="ml-engine-sub">Dự báo rời bỏ • 5 đặc trưng SQL</div>
+        </div>
+        <span class="badge-pill badge-danger">Churn</span>
+    </div>
+    <div class="ml-engine-chip">
+        <div>
+            <div class="ml-engine-title">Sdca Regression</div>
+            <div class="ml-engine-sub">Chuỗi hóa đơn &amp; check-in tháng</div>
+        </div>
+        <span class="badge-pill badge-gold">Revenue</span>
+    </div>
+    <div class="ml-engine-chip">
+        <div>
+            <div class="ml-engine-title">SdcaMaximumEntropy</div>
+            <div class="ml-engine-sub">Nhận diện ý định ChatBoxAI offline</div>
+        </div>
+        <span class="badge-pill badge-navy">Intent</span>
+    </div>
+</div>
+
+<!-- Filterable 3-Column Visual Prediction Grid -->
+<div class="stats-card motion-card" style="padding:20px 22px;">
+    <div class="members-toolbar">
+        <div class="subtab-bar" style="margin:0;">
+            <button type="button" class="subtab-btn risk-filter-btn active" onclick="filterAnalyticsByRisk('', this)">Tất cả (@ml.MemberPredictions.Count)</button>
+            <button type="button" class="subtab-btn risk-filter-btn" onclick="filterAnalyticsByRisk('Cao', this)">Rủi ro cao (@highCount)</button>
+            <button type="button" class="subtab-btn risk-filter-btn" onclick="filterAnalyticsByRisk('Trung bình', this)">Trung bình (@medCount)</button>
+            <button type="button" class="subtab-btn risk-filter-btn" onclick="filterAnalyticsByRisk('Thấp', this)">Tích cực (@lowCount)</button>
+        </div>
+        <input type="text" class="form-input" style="max-width:300px;" placeholder="🔍 Tìm tên hội viên, gói tập..." oninput="filterAnalyticsRows(this.value)" />
+    </div>
+
+    <div id="analyticsVisualGrid" class="members-visual-grid">
+        @{ int idx = 0; }
+        @foreach (var p in ml.MemberPredictions)
+        {
+            var badge = p.RiskLevel == "Cao" ? "badge-danger" : p.RiskLevel == "Trung bình" ? "badge-warn" : "badge-ok";
+            var barColor = p.RiskLevel == "Cao" ? "#dc2626" : p.RiskLevel == "Trung bình" ? "#d97706" : "#1F6F54";
+            var probWidth = Math.Clamp((int)Math.Round(p.ChurnProbabilityPercent), 5, 100);
+            var photoUrl = cardPhotos[idx % cardPhotos.Length];
+            idx++;
+
+            var mlPayload = JsonSerializer.Serialize(new
+            {
+                maHv = p.MaHv,
+                hoTen = p.HoTen,
+                tenGoi = p.TenGoi,
+                soBuoi30Ngay = p.SoBuoi30Ngay,
+                soNgayChuaTap = p.SoNgayChuaTap,
+                ngayConLai = p.NgayConLai,
+                churnProbabilityPercent = p.ChurnProbabilityPercent,
+                riskLevel = p.RiskLevel,
+                recommendation = p.Recommendation
+            });
+            var searchBlob = $"{p.HoTen} {p.TenGoi} {p.RiskLevel}";
+
+            <article class="member-grid-card"
+                     data-risk="@p.RiskLevel"
+                     data-search="@searchBlob"
+                     data-ml="@mlPayload"
+                     data-photo="@photoUrl"
+                     onclick="openMlDetailFromCard(this)">
+                <div class="member-cover-wrap">
+                    <img src="@photoUrl" alt="@p.HoTen" loading="lazy" />
+                    <div class="member-cover-scrim"></div>
+                    <div class="member-cover-badges">
+                        <span class="badge-pill @badge">@p.ChurnProbabilityPercent% • @p.RiskLevel</span>
+                        <span class="badge-pill badge-navy">Còn @p.NgayConLai ngày</span>
+                    </div>
+                    <div class="member-cover-meta">
+                        <span>@p.SoBuoi30Ngay buổi / 30d</span>
+                        <span>Vắng @p.SoNgayChuaTap ngày</span>
+                    </div>
+                </div>
+                <div class="member-card-body">
+                    <div>
+                        <h3 class="member-card-name">@p.HoTen</h3>
+                        <div class="member-card-pkg" style="margin-top:4px;">
+                            <span>@p.TenGoi</span>
+                        </div>
+                    </div>
+
+                    <div class="member-card-progress">
+                        <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700; color:var(--text-sub);">
+                            <span>Xác suất bỏ tập</span>
+                            <span style="color:@barColor;">@p.ChurnProbabilityPercent%</span>
+                        </div>
+                        <div class="member-progress-track">
+                            <div class="member-progress-fill" style="width:@(probWidth)%; background:@barColor;"></div>
+                        </div>
+                    </div>
+
+                    <div class="member-card-footer">
+                        <span class="ml-mini-pill">@(p.RiskLevel == "Cao" ? "Cần chăm sóc" : p.RiskLevel == "Trung bình" ? "Nhắc lịch tập" : "Duy trì tốt")</span>
+                        <button type="button" class="member-detail-trigger" onclick="event.stopPropagation(); openMlDetailFromCard(this.closest('.member-grid-card'))">
+                            Xem phân tích →
+                        </button>
+                    </div>
+                </div>
+            </article>
+        }
+    </div>
+
+    <div id="analyticsFilterEmpty" style="display:none; text-align:center; padding:36px 16px; color:var(--text-sub); font-size:15px;">
+        Không có hội viên nào khớp với bộ lọc hiện tại.
+    </div>
+</div>
+
+<!-- Modal Chi tiết Phân tích ML.NET & Đề xuất hành động -->
+<div id="modalMlDetail" class="modal-backdrop" onclick="if (event.target === this) closeModal('modalMlDetail')">
+    <div class="modal-box modal-box-lg">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:14px; margin-bottom:16px;">
+            <div style="display:flex; gap:14px; align-items:center;">
+                <img id="mlDetailCover" src="~/images/member_lifestyle_strength.jpg" alt="Member Studio" style="width:62px; height:62px; border-radius:16px; object-fit:cover; border:2px solid var(--accent-bronze);" />
+                <div>
+                    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                        <h3 id="mlDetailName" style="margin:0; font-family:var(--font-serif); font-size:24px;">Chi tiết Dự báo ML</h3>
+                        <span id="mlDetailRiskBadge" class="badge-pill badge-danger">Rủi ro Cao</span>
+                    </div>
+                    <div id="mlDetailPkg" style="font-size:13.5px; color:var(--text-sub); margin-top:4px; font-weight:600;"></div>
+                </div>
+            </div>
+            <button type="button" class="btn-outline-sm" onclick="closeModal('modalMlDetail')">✕ Đóng</button>
+        </div>
+
+        <div class="member-detail-stats" style="margin-bottom:16px;">
+            <div class="member-stat-tile">
+                <div class="member-stat-label">Check-in 30 ngày</div>
+                <div id="mlDetailSessions" class="member-stat-val">-</div>
+            </div>
+            <div class="member-stat-tile">
+                <div class="member-stat-label">Số ngày vắng gần nhất</div>
+                <div id="mlDetailAbsent" class="member-stat-val">-</div>
+            </div>
+            <div class="member-stat-tile">
+                <div class="member-stat-label">Thời hạn gói còn lại</div>
+                <div id="mlDetailRemaining" class="member-stat-val">-</div>
+            </div>
+            <div class="member-stat-tile">
+                <div class="member-stat-label">Xác suất rời bỏ</div>
+                <div id="mlDetailProb" class="member-stat-val">-</div>
+            </div>
+        </div>
+
+        <div class="member-progress-track" style="height:8px; margin-bottom:16px;">
+            <div id="mlDetailProgressBar" class="member-progress-fill" style="width:50%;"></div>
+        </div>
+
+        <div class="member-renew-panel" style="margin-bottom:18px;">
+            <div style="font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:0.4px; color:var(--text-sub); margin-bottom:6px;">
+                Đề xuất chăm sóc từ ML.NET
+            </div>
+            <div id="mlDetailRec" style="font-size:15px; font-weight:600; color:var(--text-main); line-height:1.5;">-</div>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
+            <button type="button" class="btn-outline-sm" onclick="closeModal('modalMlDetail')">Đóng</button>
+            <a id="mlDetailActionLink" href="/Home/Members" class="btn-primary-orange" style="text-decoration:none;">Mở hồ sơ &amp; Gia hạn →</a>
+        </div>
+    </div>
+</div>

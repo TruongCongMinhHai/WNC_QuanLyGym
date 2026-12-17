@@ -1,0 +1,257 @@
+@model QuanLyPhongGym_Web.Models.ManagePageVm
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Hóa đơn & Tài chính";
+    decimal totalRev = Model.HoaDons.Sum(h => h.SoTien);
+    var curYm = DateTime.Now.ToString("yyyy-MM");
+    decimal thisMonthRev = Model.HoaDons.Where(h => h.ThangNam == curYm).Sum(h => h.SoTien);
+    if (thisMonthRev == 0) thisMonthRev = Model.HoaDons.Take(6).Sum(h => h.SoTien);
+    decimal avgInvoice = Model.HoaDons.Count > 0 ? totalRev / Model.HoaDons.Count : 0;
+
+    var methodGroups = Model.HoaDons
+        .GroupBy(h => string.IsNullOrWhiteSpace(h.PhuongThuc) ? "Chuyển khoản" : h.PhuongThuc)
+        .Select(g => new
+        {
+            Method = g.Key,
+            Count = g.Count(),
+            Amount = g.Sum(x => x.SoTien),
+            Pct = totalRev > 0 ? Math.Max(8, (int)Math.Round(g.Sum(x => x.SoTien) * 100m / totalRev)) : 25
+        })
+        .OrderByDescending(x => x.Amount)
+        .ToList();
+
+    var invPhotos = new[]
+    {
+        Url.Content("~/images/member_lifestyle_lounge.jpg"),
+        Url.Content("~/images/pkg_starter.jpg"),
+        Url.Content("~/images/pkg_vip.jpg"),
+        Url.Content("~/images/zone_yoga.jpg"),
+        Url.Content("~/images/member_lifestyle_strength.jpg"),
+        Url.Content("~/images/gym_hero_luxury.jpg")
+    };
+}
+
+<div class="hero-photo-banner motion-card" style="height:152px;">
+    <img src="~/images/member_lifestyle_lounge.jpg" alt="Tài chính Phòng Gym" style="object-position: center 48%;" />
+    <div class="hero-photo-overlay">
+        <div>
+            <h1 class="overview-greeting" style="color:#ffffff;">Hóa đơn &amp; Tài chính CLB</h1>
+            <p style="margin:6px 0 0; font-size:14.5px; color:rgba(255,255,255,0.9);">
+                @Model.HoaDons.Count chứng từ thanh toán • Tổng doanh thu @totalRev.ToString("N0") đ
+            </p>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <a asp-action="Packages" class="btn-white-pill">💳 Gói tập</a>
+            <button type="button" class="btn-primary-orange" onclick="openModal('modalCreateInvoice')">+ Lập hóa đơn mới</button>
+        </div>
+    </div>
+</div>
+
+<!-- 4 Compact Finance KPIs -->
+<div class="grid-4 motion-card" style="margin-bottom:16px;">
+    <div class="orange-hero-card">
+        <div style="font-size:12.5px; font-weight:800; opacity:0.9;">TỔNG DOANH THU</div>
+        <div style="font-size:28px; font-weight:900; margin:8px 0 4px;" data-countup="@((long)totalRev)" data-suffix=" đ">0</div>
+        <div style="font-size:13.5px; opacity:0.92;">@Model.HoaDons.Count hóa đơn</div>
+    </div>
+    <div class="stats-card">
+        <div class="kpi-label">Tháng @DateTime.Now.ToString("MM/yyyy")</div>
+        <div class="kpi-value" style="font-size:25px; color:var(--emerald);" data-countup="@((long)thisMonthRev)" data-suffix=" đ">0</div>
+        <div class="kpi-trend-up">Ghi nhận tự động</div>
+    </div>
+    <div class="stats-card">
+        <div class="kpi-label">Trung bình / Hóa đơn</div>
+        <div class="kpi-value" style="font-size:25px;" data-countup="@((long)avgInvoice)" data-suffix=" đ">0</div>
+        <div class="kpi-trend-up">Gói dài hạn &amp; PT</div>
+    </div>
+    <div class="stats-card">
+        <div class="kpi-label">Kênh thanh toán chính</div>
+        <div class="kpi-value" style="font-size:23px; color:var(--accent-orange);">@(methodGroups.FirstOrDefault()?.Method ?? "Chuyển khoản")</div>
+        <div class="kpi-trend-up">@(methodGroups.FirstOrDefault()?.Count ?? 0) giao dịch</div>
+    </div>
+</div>
+
+<!-- Compact Payment Method Strip -->
+<div class="ml-engine-strip motion-card" style="grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));">
+    @foreach (var m in methodGroups)
+    {
+        <div class="ml-engine-chip">
+            <div style="min-width:0; flex:1;">
+                <div class="ml-engine-title">@m.Method</div>
+                <div class="ml-engine-sub">@m.Amount.ToString("N0") đ • @m.Count giao dịch</div>
+                <div class="member-progress-track" style="margin-top:6px; height:5px;">
+                    <div class="member-progress-fill" style="width:@(m.Pct)%;"></div>
+                </div>
+            </div>
+            <span class="badge-pill badge-gold">@m.Pct%</span>
+        </div>
+    }
+</div>
+
+<!-- Visual 3-Column Invoices Card Grid (Replaces 19-row dense table) -->
+<div class="stats-card motion-card" style="padding:20px 22px;">
+    <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
+        <div>
+            <div class="card-title-lg">Danh sách Hóa đơn (@Model.HoaDons.Count chứng từ)</div>
+            <div style="font-size:13.5px; color:var(--text-sub);">Bấm vào từng thẻ chứng từ để xem chi tiết thanh toán</div>
+        </div>
+        <input type="text" class="form-input" style="max-width:300px;" placeholder="🔍 Tìm hội viên, nội dung..." oninput="filterInvoiceRows(this.value)" />
+    </div>
+
+    <div class="subtab-bar" style="margin-bottom:6px;">
+        <button type="button" class="subtab-btn invoice-filter-btn active" onclick="filterInvoicesByMethod('', this)">Tất cả (@Model.HoaDons.Count)</button>
+        @foreach (var m in methodGroups)
+        {
+            <button type="button" class="subtab-btn invoice-filter-btn" onclick="filterInvoicesByMethod('@m.Method', this)">@m.Method (@m.Count)</button>
+        }
+    </div>
+
+    <div id="invoicesVisualGrid" class="members-visual-grid">
+        @{ int iIdx = 0; }
+        @foreach (var hd in Model.HoaDons)
+        {
+            var methodName = string.IsNullOrWhiteSpace(hd.PhuongThuc) ? "Chuyển khoản" : hd.PhuongThuc;
+            var photoUrl = invPhotos[iIdx % invPhotos.Length];
+            iIdx++;
+
+            var invPayload = JsonSerializer.Serialize(new
+            {
+                maHd = hd.MaHd,
+                maHv = hd.MaHv,
+                tenHoiVien = hd.TenHoiVien,
+                loaiGd = hd.LoaiGd,
+                soTien = hd.SoTien,
+                ngayTtText = hd.NgayTt.ToString("dd/MM/yyyy HH:mm"),
+                thangNam = hd.ThangNam,
+                phuongThuc = methodName
+            });
+            var searchBlob = $"#{hd.MaHd} {hd.TenHoiVien} {hd.LoaiGd} {methodName} {hd.ThangNam}";
+
+            <article class="member-grid-card"
+                     data-method="@methodName"
+                     data-search="@searchBlob"
+                     data-invoice="@invPayload"
+                     data-photo="@photoUrl"
+                     onclick="openInvoiceDetailFromCard(this)">
+                <div class="member-cover-wrap" style="height:142px;">
+                    <img src="@photoUrl" alt="Hóa đơn #@hd.MaHd" loading="lazy" />
+                    <div class="member-cover-scrim"></div>
+                    <div class="member-cover-badges">
+                        <span class="badge-pill badge-navy">#@hd.MaHd</span>
+                        <span class="badge-pill badge-gold">@methodName</span>
+                    </div>
+                    <div class="member-cover-meta">
+                        <span>@hd.NgayTt.ToString("dd/MM/yyyy HH:mm")</span>
+                        <span style="font-size:14px; color:#A7F3D0;">+@hd.SoTien.ToString("N0") đ</span>
+                    </div>
+                </div>
+                <div class="member-card-body">
+                    <div>
+                        <h3 class="member-card-name">@hd.TenHoiVien</h3>
+                        <div class="member-card-pkg" style="margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block;">
+                            @hd.LoaiGd
+                        </div>
+                    </div>
+
+                    <div class="member-card-footer">
+                        <span class="ml-mini-pill">Kỳ @hd.ThangNam</span>
+                        <button type="button" class="member-detail-trigger" onclick="event.stopPropagation(); openInvoiceDetailFromCard(this.closest('.member-grid-card'))">
+                            Xem chứng từ →
+                        </button>
+                    </div>
+                </div>
+            </article>
+        }
+    </div>
+
+    <div id="invoiceFilterEmpty" style="display:none; text-align:center; padding:36px 16px; color:var(--text-sub); font-size:15px;">
+        Không có hóa đơn nào khớp với bộ lọc hiện tại.
+    </div>
+</div>
+
+<!-- Modal Chi tiết Hóa đơn -->
+<div id="modalInvoiceDetail" class="modal-backdrop" onclick="if (event.target === this) closeModal('modalInvoiceDetail')">
+    <div class="modal-box modal-box-lg">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:14px; margin-bottom:16px;">
+            <div style="display:flex; gap:14px; align-items:center;">
+                <img id="invDetailCover" src="~/images/member_lifestyle_lounge.jpg" alt="Chứng từ" style="width:62px; height:62px; border-radius:16px; object-fit:cover; border:2px solid var(--accent-bronze);" />
+                <div>
+                    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                        <h3 id="invDetailCode" style="margin:0; font-family:var(--font-serif); font-size:24px;">Hóa đơn</h3>
+                        <span id="invDetailMethodBadge" class="badge-pill badge-gold">Chuyển khoản</span>
+                    </div>
+                    <div id="invDetailMember" style="font-size:14.5px; color:var(--text-sub); margin-top:4px; font-weight:700;">-</div>
+                </div>
+            </div>
+            <button type="button" class="btn-outline-sm" onclick="closeModal('modalInvoiceDetail')">✕ Đóng</button>
+        </div>
+
+        <div class="member-detail-stats" style="margin-bottom:16px;">
+            <div class="member-stat-tile">
+                <div class="member-stat-label">Số tiền thanh toán</div>
+                <div id="invDetailAmount" class="member-stat-val" style="color:var(--emerald); font-size:17px;">-</div>
+            </div>
+            <div class="member-stat-tile">
+                <div class="member-stat-label">Ngày giờ thanh toán</div>
+                <div id="invDetailDate" class="member-stat-val">-</div>
+            </div>
+            <div class="member-stat-tile">
+                <div class="member-stat-label">Tháng hạch toán</div>
+                <div id="invDetailMonth" class="member-stat-val">-</div>
+            </div>
+            <div class="member-stat-tile">
+                <div class="member-stat-label">Nội dung giao dịch</div>
+                <div id="invDetailDesc" class="member-stat-val">-</div>
+            </div>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
+            <button type="button" class="btn-outline-sm" onclick="closeModal('modalInvoiceDetail')">Đóng</button>
+            <a id="invDetailMemberLink" href="/Home/Members" class="btn-primary-orange" style="text-decoration:none;">Mở hồ sơ Hội viên →</a>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Lập Hóa đơn Dịch vụ / PT lẻ Mới (Ẩn khỏi trang chính) -->
+<div id="modalCreateInvoice" class="modal-backdrop" onclick="if (event.target === this) closeModal('modalCreateInvoice')">
+    <div class="modal-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <h3 style="margin:0; font-family:var(--font-serif); font-size:22px;">Lập Hóa đơn Dịch vụ Mới</h3>
+            <button type="button" class="btn-outline-sm" onclick="closeModal('modalCreateInvoice')">✕</button>
+        </div>
+        <form asp-action="CreateInvoice" method="post" style="display:flex; flex-direction:column; gap:12px;">
+            <div>
+                <label style="font-size:13.5px; font-weight:700; display:block; margin-bottom:5px;">Hội viên thanh toán</label>
+                <select name="MaHv" class="form-input">
+                    @foreach (var hv in Model.HoiViens)
+                    {
+                        <option value="@hv.MaHv">@hv.HoTen (@hv.MaThe)</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label style="font-size:13.5px; font-weight:700; display:block; margin-bottom:5px;">Nội dung dịch vụ / Giao dịch *</label>
+                <input name="LoaiGd" class="form-input" placeholder="VD: Combo 5 buổi PT 1-1 chuyên sâu" required />
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div>
+                    <label style="font-size:13.5px; font-weight:700; display:block; margin-bottom:5px;">Số tiền (VNĐ) *</label>
+                    <input name="SoTien" type="number" class="form-input" value="750000" min="10000" required />
+                </div>
+                <div>
+                    <label style="font-size:13.5px; font-weight:700; display:block; margin-bottom:5px;">Phương thức</label>
+                    <select name="PhuongThuc" class="form-input">
+                        <option>Chuyển khoản</option>
+                        <option>Tiền mặt</option>
+                        <option>Thẻ tín dụng</option>
+                        <option>Ví VNPay</option>
+                    </select>
+                </div>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:4px;">
+                <button type="button" class="btn-outline-sm" onclick="closeModal('modalCreateInvoice')">Hủy</button>
+                <button type="submit" class="btn-primary-orange">✓ Xuất hóa đơn</button>
+            </div>
+        </form>
+    </div>
+</div>
