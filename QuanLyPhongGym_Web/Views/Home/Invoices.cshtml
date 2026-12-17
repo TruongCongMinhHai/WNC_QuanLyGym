@@ -1,11 +1,11 @@
 @model QuanLyPhongGym_Web.Models.ManagePageVm
 @using System.Text.Json
 @{
-    ViewData["Title"] = "Hóa đơn & Tài chính";
+    ViewData["Title"] = User.IsInRole("Member") ? "Hóa đơn của tôi" : "Hóa đơn & Tài chính";
+    var isAdmin = User.IsInRole("Admin");
     decimal totalRev = Model.HoaDons.Sum(h => h.SoTien);
     var curYm = DateTime.Now.ToString("yyyy-MM");
     decimal thisMonthRev = Model.HoaDons.Where(h => h.ThangNam == curYm).Sum(h => h.SoTien);
-    if (thisMonthRev == 0) thisMonthRev = Model.HoaDons.Take(6).Sum(h => h.SoTien);
     decimal avgInvoice = Model.HoaDons.Count > 0 ? totalRev / Model.HoaDons.Count : 0;
 
     var methodGroups = Model.HoaDons
@@ -42,7 +42,10 @@
         </div>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
             <a asp-action="Packages" class="btn-white-pill">💳 Gói tập</a>
-            <button type="button" class="btn-primary-orange" onclick="openModal('modalCreateInvoice')">+ Lập hóa đơn mới</button>
+            @if (isAdmin)
+            {
+                <button type="button" class="btn-primary-orange" onclick="openModal('modalCreateInvoice')">+ Lập hóa đơn mới</button>
+            }
         </div>
     </div>
 </div>
@@ -62,7 +65,7 @@
     <div class="stats-card">
         <div class="kpi-label">Trung bình / Hóa đơn</div>
         <div class="kpi-value" style="font-size:25px;" data-countup="@((long)avgInvoice)" data-suffix=" đ">0</div>
-        <div class="kpi-trend-up">Gói dài hạn &amp; PT</div>
+        <div class="kpi-trend-up">Gói dài hạn &amp; HLV</div>
     </div>
     <div class="stats-card">
         <div class="kpi-label">Kênh thanh toán chính</div>
@@ -102,7 +105,7 @@
         <button type="button" class="subtab-btn invoice-filter-btn active" onclick="filterInvoicesByMethod('', this)">Tất cả (@Model.HoaDons.Count)</button>
         @foreach (var m in methodGroups)
         {
-            <button type="button" class="subtab-btn invoice-filter-btn" onclick="filterInvoicesByMethod('@m.Method', this)">@m.Method (@m.Count)</button>
+            <button type="button" class="subtab-btn invoice-filter-btn" data-method="@m.Method" onclick="filterInvoicesByMethod(this.dataset.method || '', this)">@m.Method (@m.Count)</button>
         }
     </div>
 
@@ -207,7 +210,10 @@
 
         <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
             <button type="button" class="btn-outline-sm" onclick="closeModal('modalInvoiceDetail')">Đóng</button>
-            <a id="invDetailMemberLink" href="/Home/Members" class="btn-primary-orange" style="text-decoration:none;">Mở hồ sơ Hội viên →</a>
+            @if (isAdmin)
+            {
+                <a id="invDetailMemberLink" href="/Home/Members" class="btn-primary-orange" style="text-decoration:none;">Mở hồ sơ Hội viên →</a>
+            }
         </div>
     </div>
 </div>
@@ -231,7 +237,7 @@
             </div>
             <div>
                 <label style="font-size:13.5px; font-weight:700; display:block; margin-bottom:5px;">Nội dung dịch vụ / Giao dịch *</label>
-                <input name="LoaiGd" class="form-input" placeholder="VD: Combo 5 buổi PT 1-1 chuyên sâu" required />
+                <input name="LoaiGd" class="form-input" placeholder="VD: Combo 5 buổi HLV 1-1 chuyên sâu" required />
             </div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
                 <div>

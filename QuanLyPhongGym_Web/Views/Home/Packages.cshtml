@@ -2,6 +2,8 @@
 @using System.Text.Json
 @{
     ViewData["Title"] = "Gói tập & Dịch vụ";
+    var isAdmin = User.IsInRole("Admin");
+    var isMember = User.IsInRole("Member");
     var pkgImages = new[]
     {
         "pkg_starter.jpg",
@@ -21,10 +23,13 @@
         <div>
             <h1 class="overview-greeting" style="color:#ffffff;">Gói tập &amp; Dịch vụ Hội viên</h1>
             <p style="margin:6px 0 0; font-size:14.5px; color:rgba(255,255,255,0.9);">
-                @Model.GoiTaps.Count gói tập linh hoạt từ Sinh viên, Yoga, Boxing đến VIP PT 1-1
+                @Model.GoiTaps.Count gói tập linh hoạt từ Sinh viên, Yoga, Boxing đến VIP HLV 1-1
             </p>
         </div>
-        <button type="button" class="btn-primary-orange" onclick="openModal('modalAddPackage')">+ Thêm gói tập mới</button>
+        @if (isAdmin)
+        {
+            <button type="button" class="btn-primary-orange" onclick="openAddPackageModal()">+ Thêm gói tập mới</button>
+        }
     </div>
 </div>
 
@@ -43,6 +48,7 @@
             var g = Model.GoiTaps[i];
             var img = Url.Content($"~/images/{pkgImages[i % pkgImages.Length]}");
             var enrolledCount = Model.HoiViens.Count(h => h.MaGoiHienTai == g.MaGoi);
+            var isMyCurrentPkg = isMember && Model.HoiViens.Any(h => h.MaGoiHienTai == g.MaGoi);
             var pkgPayload = JsonSerializer.Serialize(new
             {
                 maGoi = g.MaGoi,
@@ -67,8 +73,8 @@
                         <span class="badge-pill badge-gold">+@g.DiemThuong pts</span>
                     </div>
                     <div class="member-cover-meta">
-                        <span>@g.SoBuoiPt buổi PT</span>
-                        <span>@enrolledCount hội viên</span>
+                        <span>@g.SoBuoiPt buổi HLV</span>
+                        <span>@(isMember ? (isMyCurrentPkg ? "★ Gói đang dùng" : "Khả dụng") : $"{enrolledCount} hội viên")</span>
                     </div>
                 </div>
                 <div class="member-card-body">
@@ -113,7 +119,7 @@
                 <div id="pkgDetailDays" class="member-stat-val">-</div>
             </div>
             <div class="member-stat-tile">
-                <div class="member-stat-label">Số buổi PT 1-1</div>
+                <div class="member-stat-label">Số buổi HLV 1-1</div>
                 <div id="pkgDetailPt" class="member-stat-val">-</div>
             </div>
             <div class="member-stat-tile">
@@ -134,8 +140,16 @@
         </div>
 
         <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
+            @if (isAdmin)
+            {
+                <form id="pkgDeleteForm" asp-action="DeletePackage" method="post" style="margin:0; margin-right:auto;" onsubmit="return confirm('Xóa gói tập này khỏi hệ thống?');">
+                    <input type="hidden" id="pkgDetailDeleteId" name="id" value="" />
+                    <button type="submit" class="btn-outline-sm" style="color:#dc2626; border-color:rgba(220,38,38,0.28);">Xóa gói</button>
+                </form>
+                <button type="button" class="btn-outline-sm" onclick="editCurrentPackageDetail()">✎ Sửa gói tập</button>
+            }
             <button type="button" class="btn-outline-sm" onclick="closeModal('modalPackageDetail')">Đóng</button>
-            <button type="button" class="btn-primary-orange" onclick="enrollFromPackageDetail()">Đăng ký cho Hội viên →</button>
+            <button type="button" class="btn-primary-orange" onclick="enrollFromPackageDetail()">@(isMember ? "Đăng ký / Gia hạn gói này →" : "Đăng ký cho Hội viên →")</button>
         </div>
     </div>
 </div>
@@ -149,13 +163,23 @@
         </div>
         <form asp-action="RenewPackage" method="post" style="display:flex; flex-direction:column; gap:12px;">
             <input type="hidden" name="returnAction" value="Packages" />
-            <label style="font-weight:700; font-size:14px;">Chọn Hội viên</label>
-            <select name="maHv" class="form-input">
-                @foreach (var hv in Model.HoiViens)
-                {
-                    <option value="@hv.MaHv">@hv.HoTen (@hv.MaThe - @hv.HangThanhVien)</option>
-                }
-            </select>
+            @if (isMember && Model.HoiViens.FirstOrDefault() is var me && me != null)
+            {
+                <input type="hidden" name="maHv" value="@me.MaHv" />
+                <div style="padding:10px 14px; border-radius:12px; background:var(--panel-muted); border:1px solid var(--border-color); font-size:14px;">
+                    Hội viên: <strong>@me.HoTen</strong> (@me.MaThe • Hạng @me.HangThanhVien)
+                </div>
+            }
+            else
+            {
+                <label style="font-weight:700; font-size:14px;">Chọn Hội viên</label>
+                <select name="maHv" class="form-input">
+                    @foreach (var hv in Model.HoiViens)
+                    {
+                        <option value="@hv.MaHv">@hv.HoTen (@hv.MaThe - @hv.HangThanhVien)</option>
+                    }
+                </select>
+            }
             <label style="font-weight:700; font-size:14px;">Chọn Gói tập</label>
             <select id="renewMaGoi" name="maGoi" class="form-input">
                 @foreach (var g in Model.GoiTaps)
@@ -182,20 +206,21 @@
 <div id="modalAddPackage" class="modal-backdrop" onclick="if (event.target === this) closeModal('modalAddPackage')">
     <div class="modal-box">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-            <h3 style="margin:0; font-family:var(--font-serif); font-size:22px;">Thêm / Cập nhật Gói tập</h3>
+            <h3 id="pkgFormTitle" style="margin:0; font-family:var(--font-serif); font-size:22px;">Thêm Gói tập mới</h3>
             <button type="button" class="btn-outline-sm" onclick="closeModal('modalAddPackage')">✕</button>
         </div>
         <form asp-action="SavePackage" method="post" style="display:flex; flex-direction:column; gap:12px;">
-            <input name="TenGoi" class="form-input" placeholder="Tên gói tập *" required />
+            <input type="hidden" id="pkgFormMaGoi" name="MaGoi" value="0" />
+            <input id="pkgFormTenGoi" name="TenGoi" class="form-input" placeholder="Tên gói tập *" required />
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-                <input name="ThoiHanNgay" type="number" class="form-input" placeholder="Thời hạn (ngày)" value="30" required />
-                <input name="Gia" type="number" class="form-input" placeholder="Giá gói (VNĐ)" value="950000" required />
+                <input id="pkgFormThoiHan" name="ThoiHanNgay" type="number" min="1" class="form-input" placeholder="Thời hạn (ngày)" value="30" required />
+                <input id="pkgFormGia" name="Gia" type="number" min="1000" class="form-input" placeholder="Giá gói (VNĐ)" value="950000" required />
             </div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-                <input name="SoBuoiPt" type="number" class="form-input" placeholder="Số buổi PT" value="2" required />
-                <input name="DiemThuong" type="number" class="form-input" placeholder="Điểm thưởng" value="500" required />
+                <input id="pkgFormSoBuoiPt" name="SoBuoiPt" type="number" min="0" class="form-input" placeholder="Số buổi HLV" value="2" required />
+                <input id="pkgFormDiemThuong" name="DiemThuong" type="number" min="0" class="form-input" placeholder="Điểm thưởng" value="500" required />
             </div>
-            <input name="MoTa" class="form-input" placeholder="Mô tả quyền lợi gói tập..." required />
+            <input id="pkgFormMoTa" name="MoTa" class="form-input" placeholder="Mô tả quyền lợi gói tập..." required />
             <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:8px;">
                 <button type="button" class="btn-outline-sm" onclick="closeModal('modalAddPackage')">Hủy</button>
                 <button type="submit" class="btn-primary-orange">Lưu gói tập</button>

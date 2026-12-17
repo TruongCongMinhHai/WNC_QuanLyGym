@@ -1,7 +1,8 @@
 @model QuanLyPhongGym_Web.Models.ManagePageVm
 @using System.Text.Json
 @{
-    ViewData["Title"] = "Quản lý Hội viên";
+    ViewData["Title"] = User.IsInRole("Trainer") ? "Học viên phụ trách" : "Quản lý Hội viên";
+    var isAdmin = User.IsInRole("Admin");
     var cardMember = Model.SelectedMember ?? Model.HoiViens.FirstOrDefault();
     int totalHv = Model.HoiViens.Count;
     int activeHv = Model.HoiViens.Count(h => h.TrangThai == "Hoạt động");
@@ -16,8 +17,11 @@
         <p class="overview-sub">Danh sách @totalHv hội viên thực tế từ SQL Server, theo dõi thẻ Vertix, check-in, gia hạn và phân hạng</p>
     </div>
     <div style="display:flex; gap:10px; flex-wrap:wrap;">
-        <a asp-action="Analytics" class="btn-outline-sm">🤖 Xem dự đoán ML.NET</a>
-        <button type="button" class="btn-primary-orange" onclick="openModal('modalAddMember')">+ Thêm hội viên mới</button>
+        @if (isAdmin)
+        {
+            <a asp-action="Analytics" class="btn-outline-sm">🤖 Xem dự đoán ML.NET</a>
+            <button type="button" class="btn-primary-orange" onclick="openModal('modalAddMember')">+ Thêm hội viên mới</button>
+        }
     </div>
 </div>
 
@@ -122,7 +126,8 @@
                 thamNienThang = hv.ThamNienThang,
                 trangThai = hv.TrangThai,
                 soBuoi30Ngay = hv.SoBuoi30Ngay,
-                ngayHetHanText = expText
+                ngayHetHanText = expText,
+                ngayHetHanValue = hv.NgayHetHan?.ToString("yyyy-MM-dd") ?? ""
             });
             var searchBlob = $"{hv.HoTen} {hv.Sdt} {hv.MaThe} {hv.TenGoi} {hv.TenHlv} {hv.HangThanhVien} {hv.TrangThai}";
 
@@ -149,7 +154,7 @@
                         <h3 class="member-card-name">@hv.HoTen</h3>
                         <div class="member-card-pkg" style="margin-top:4px;">
                             <span>@(hv.TenGoi ?? "Chưa đăng ký gói")</span>
-                            <span>PT: @(hv.TenHlv ?? "Tự tập")</span>
+                            <span>HLV: @(hv.TenHlv ?? "Tự tập")</span>
                         </div>
                     </div>
 
@@ -218,7 +223,10 @@
                 </div>
                 <div style="margin-top:14px; padding-top:12px; border-top:1px solid rgba(255,255,255,0.14); display:flex; justify-content:space-between; align-items:center;">
                     <span style="font-size:13.5px;">Điểm: <strong id="detailCardPoints">0 pts</strong></span>
-                    <a id="detailRewardsLink" href="/Home/Program" class="btn-white-pill">Đổi Rewards →</a>
+                    @if (isAdmin)
+                    {
+                        <a id="detailRewardsLink" href="/Home/Program" class="btn-white-pill">Đổi Rewards →</a>
+                    }
                 </div>
             </div>
 
@@ -228,7 +236,7 @@
                     <div id="detailStatPkg" class="member-stat-val">-</div>
                 </div>
                 <div class="member-stat-tile">
-                    <div class="member-stat-label">PT phụ trách</div>
+                    <div class="member-stat-label">HLV phụ trách</div>
                     <div id="detailStatPt" class="member-stat-val">-</div>
                 </div>
                 <div class="member-stat-tile">
@@ -248,13 +256,18 @@
                 <input type="hidden" name="returnAction" value="Members" />
                 <button type="submit" class="btn-primary-orange">✓ Check-in (+50 pts)</button>
             </form>
-            <button type="button" class="btn-outline-sm" onclick="editCurrentDetailMember()">✎ Sửa hồ sơ</button>
-            <form id="detailDeleteForm" asp-action="DeleteMember" method="post" style="margin:0; margin-left:auto;">
-                <input type="hidden" id="detailDeleteMaHv" name="id" value="" />
-                <button type="submit" class="btn-outline-sm" style="color:#dc2626; border-color:rgba(220,38,38,0.28);">Xóa hội viên</button>
-            </form>
+            @if (isAdmin)
+            {
+                <button type="button" class="btn-outline-sm" onclick="editCurrentDetailMember()">✎ Sửa hồ sơ</button>
+                <form id="detailDeleteForm" asp-action="DeleteMember" method="post" style="margin:0; margin-left:auto;">
+                    <input type="hidden" id="detailDeleteMaHv" name="id" value="" />
+                    <button type="submit" class="btn-outline-sm" style="color:#dc2626; border-color:rgba(220,38,38,0.28);">Xóa hội viên</button>
+                </form>
+            }
         </div>
 
+        @if (isAdmin)
+        {
         <div class="member-renew-panel">
             <div style="font-weight:800; font-size:15px; margin-bottom:10px;">Gia hạn gói &amp; Xuất hóa đơn nhanh</div>
             <form asp-action="RenewPackage" method="post" class="member-renew-form">
@@ -275,6 +288,7 @@
                 <button type="submit" class="btn-primary-orange" style="white-space:nowrap;">Xác nhận Gia hạn</button>
             </form>
         </div>
+        }
     </div>
 </div>
 
@@ -297,13 +311,13 @@
         thamNienThang = cardMember.ThamNienThang,
         trangThai = cardMember.TrangThai,
         soBuoi30Ngay = cardMember.SoBuoi30Ngay,
-        ngayHetHanText = cardMember.NgayHetHan?.ToString("dd/MM/yyyy") ?? "Chưa có"
+        ngayHetHanText = cardMember.NgayHetHan?.ToString("dd/MM/yyyy") ?? "Chưa có",
+        ngayHetHanValue = cardMember.NgayHetHan?.ToString("yyyy-MM-dd") ?? ""
     });
-    <script>
-        document.addEventListener("DOMContentLoaded", function () {
-            openMemberDetailModal(@Html.Raw(initialMemberJson), "@Url.Content("~/images/member_lifestyle_strength.jpg")");
-        });
-    </script>
+    <div id="initialMemberData"
+         data-member="@initialMemberJson"
+         data-photo="@Url.Content("~/images/member_lifestyle_strength.jpg")"
+         style="display:none;"></div>
 }
 
 <!-- Modal Thêm Hội viên -->
@@ -332,10 +346,10 @@
                 }
             </select>
             <select name="MaHlv" class="form-input">
-                <option value="">-- Tự tập (Không chọn PT) --</option>
+                <option value="">-- Tự tập (Không chọn HLV) --</option>
                 @foreach (var h in Model.Hlvs)
                 {
-                    <option value="@h.MaHlv">PT @h.HoTen (@h.ChuyenMon)</option>
+                    <option value="@h.MaHlv">HLV @h.HoTen (@h.ChuyenMon)</option>
                 }
             </select>
             <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:8px;">
@@ -376,7 +390,7 @@
                 <option value="">-- Tập tự do --</option>
                 @foreach (var h in Model.Hlvs)
                 {
-                    <option value="@h.MaHlv">PT @h.HoTen</option>
+                    <option value="@h.MaHlv">HLV @h.HoTen</option>
                 }
             </select>
             <select id="editTrangThai" name="TrangThai" class="form-input">
@@ -384,6 +398,10 @@
                 <option value="Sắp hết hạn">Sắp hết hạn</option>
                 <option value="Hết hạn">Hết hạn</option>
             </select>
+            <div>
+                <label for="editNgayHetHan" style="font-size:13px; font-weight:700; display:block; margin-bottom:4px; color:var(--text-sub);">Ngày hết hạn gói</label>
+                <input id="editNgayHetHan" name="NgayHetHan" type="date" class="form-input" />
+            </div>
             <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:8px;">
                 <button type="button" class="btn-outline-sm" onclick="closeModal('modalEditMember')">Hủy</button>
                 <button type="submit" class="btn-primary-orange">Cập nhật thay đổi</button>

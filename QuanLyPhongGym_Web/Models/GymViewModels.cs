@@ -135,6 +135,10 @@ public class ChatAskRequestVm
 {
     public string Message { get; set; } = "";
     public string? GeminiApiKey { get; set; }
+    public string UserRole { get; set; } = "Admin";
+    public string? UserName { get; set; }
+    public int? MaHv { get; set; }
+    public int? MaHlv { get; set; }
 }
 
 public class ChatAskResponseVm
@@ -187,4 +191,33 @@ public class ProgramPageVm : GymPageModel
     public List<HoiVienVm> HoiViens { get; set; } = new();
     public HoiVienVm ActiveMember { get; set; } = new();
     public List<LichSuDiemVm> PointHistory { get; set; } = new();
+}
+
+public class LoginVm
+{
+    public string TenDangNhap { get; set; } = "";
+    public string MatKhau { get; set; } = "";
+    public string? ReturnUrl { get; set; }
+    public string? ErrorMessage { get; set; }
+}
+
+public class RegisterVm
+{
+    public string HoTen { get; set; } = "";
+    public string Sdt { get; set; } = "";
+    public string Email { get; set; } = "";
+    public string GioiTinh { get; set; } = "Nam";
+    public string TenDangNhap { get; set; } = "";
+    public string MatKhau { get; set; } = "";
+    public string? ErrorMessage { get; set; }
+}
+
+public class AuthUserVm
+{
+    public int MaTk { get; set; }
+    public string TenDangNhap { get; set; } = "";
+    public string HoTen { get; set; } = "";
+    public string VaiTro { get; set; } = "Member";
+    public int? MaHv { get; set; }
+    public int? MaHlv { get; set; }
 }

@@ -81,6 +81,10 @@ public class ChatAskRequest
 {
     public string Message { get; set; } = string.Empty;
     public string? GeminiApiKey { get; set; }
+    public string UserRole { get; set; } = "Admin";
+    public string? UserName { get; set; }
+    public int? MaHv { get; set; }
+    public int? MaHlv { get; set; }
 }
 
 public class ChatAskResponse

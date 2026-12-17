@@ -1,6 +1,25 @@
 @QuanLyPhongGym_API_HostAddress = http://localhost:5023
 
-GET {{QuanLyPhongGym_API_HostAddress}}/weatherforecast/
+### Dashboard Overview
+GET {{QuanLyPhongGym_API_HostAddress}}/api/Dashboard/overview
 Accept: application/json
 
-###
+### Danh sách Hội viên
+GET {{QuanLyPhongGym_API_HostAddress}}/api/HoiVien
+Accept: application/json
+
+### Danh sách Gói tập
+GET {{QuanLyPhongGym_API_HostAddress}}/api/GoiTap
+Accept: application/json
+
+### Dự đoán ML.NET (Churn & Doanh thu)
+GET {{QuanLyPhongGym_API_HostAddress}}/api/AiMl/predictions
+Accept: application/json
+
+### Hỏi ChatBoxAI (ML.NET Offline hoặc Gemini)
+POST {{QuanLyPhongGym_API_HostAddress}}/api/AiMl/chat
+Content-Type: application/json
+
+{
+  "message": "Hội viên nào có nguy cơ nghỉ tập cao?"
+}

@@ -1,12 +1,16 @@
 @model QuanLyPhongGym_Web.Models.ActivityPageVm
 @{
     ViewData["Title"] = "Check-in & ChatBoxAI";
+    var isAdmin = User.IsInRole("Admin");
+    var isTrainer = User.IsInRole("Trainer");
+    var isMember = User.IsInRole("Member");
+    var displayName = User.Identity?.Name ?? "bạn";
     var zones = new[]
     {
-        new { Name = "Khu Tạ & Máy Tầng 1", Img = "gym_hero_luxury.jpg", Desc = "Free Weight & Technogym" },
-        new { Name = "Phòng PT Cá Nhân", Img = "pkg_vip.jpg", Desc = "Huấn luyện 1-1 chuyên sâu" },
-        new { Name = "Cardio & Yoga Studio", Img = "member_lifestyle_pilates.jpg", Desc = "Yoga Pilates & Recovery" },
-        new { Name = "Sàn Boxing Zone", Img = "zone_boxing.jpg", Desc = "Boxing, Muay Thai & HIIT" }
+        new { Name = "Khu Tạ & Máy Tầng 1", Keyword = "Khu Tạ", Img = "gym_hero_luxury.jpg", Desc = "Free Weight & Technogym" },
+        new { Name = "Phòng HLV Cá Nhân", Keyword = "PT", Img = "pkg_vip.jpg", Desc = "Huấn luyện 1-1 chuyên sâu" },
+        new { Name = "Cardio & Yoga Studio", Keyword = "Yoga", Img = "member_lifestyle_pilates.jpg", Desc = "Yoga Pilates & Recovery" },
+        new { Name = "Sàn Boxing Zone", Keyword = "Boxing", Img = "zone_boxing.jpg", Desc = "Boxing, Muay Thai & HIIT" }
     };
     var coachPics = new[] { "pt_coach_1.jpg", "pt_coach_2.jpg", "pt_coach_3.jpg", "pt_coach_4.jpg" };
 }
@@ -28,7 +32,9 @@
 <div class="showcase-row motion-card" style="margin-top:0; margin-bottom:20px;">
     @foreach (var z in zones)
     {
-        var count = Model.CheckIns.Count(c => c.KhuVuc.Contains(z.Name.Split(' ')[1], StringComparison.OrdinalIgnoreCase));
+        var count = Model.CheckIns.Count(c =>
+            c.KhuVuc.Equals(z.Name, StringComparison.OrdinalIgnoreCase) ||
+            c.KhuVuc.Contains(z.Keyword, StringComparison.OrdinalIgnoreCase));
         var pct = Math.Clamp(count * 8 + 20, 22, 95);
         <div class="media-card">
             <img src="~/images/@z.Img" alt="@z.Name" style="height:128px;" />
@@ -50,23 +56,38 @@
     <!-- Left: Quick Check-in + ChatBoxAI -->
     <div style="display:flex; flex-direction:column; gap:18px;">
         <div class="stats-card motion-card">
-            <div class="card-title-lg" style="margin-bottom:12px;">Check-in nhanh tại quầy (+50 pts)</div>
-            <form asp-action="CheckInMember" method="post" style="display:flex; gap:10px; flex-wrap:wrap;">
-                <input type="hidden" name="returnAction" value="Activity" />
-                <select name="maHv" class="form-input" style="flex:1.2; min-width:190px;">
-                    @foreach (var hv in Model.HoiViens)
+            <div class="card-title-lg" style="margin-bottom:12px;">@(isMember ? "Tự Check-in QR hôm nay (+50 pts)" : "Check-in nhanh tại quầy (+50 pts)")</div>
+            @if (Model.HoiViens.Count == 0)
+            {
+                <div style="font-size:14px; color:var(--text-sub);">Chưa có hội viên phù hợp để thực hiện check-in.</div>
+            }
+            else
+            {
+                <form asp-action="CheckInMember" method="post" style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <input type="hidden" name="returnAction" value="Activity" />
+                    @if (isMember)
                     {
-                        <option value="@hv.MaHv">@hv.HoTen (@hv.MaThe)</option>
+                        var me = Model.HoiViens[0];
+                        <input type="hidden" name="maHv" value="@me.MaHv" />
                     }
-                </select>
-                <select name="khuVuc" class="form-input" style="flex:1; min-width:170px;">
-                    <option>Khu Tạ &amp; Máy Tầng 1</option>
-                    <option>Phòng PT Cá Nhân</option>
-                    <option>Cardio &amp; Yoga Studio</option>
-                    <option>Sàn Boxing Zone</option>
-                </select>
-                <button type="submit" class="btn-primary-orange">✓ Check-in</button>
-            </form>
+                    else
+                    {
+                        <select name="maHv" class="form-input" style="flex:1.2; min-width:190px;">
+                            @foreach (var hv in Model.HoiViens)
+                            {
+                                <option value="@hv.MaHv">@hv.HoTen (@hv.MaThe)</option>
+                            }
+                        </select>
+                    }
+                    <select name="khuVuc" class="form-input" style="flex:1; min-width:170px;">
+                        <option>Khu Tạ &amp; Máy Tầng 1</option>
+                        <option value="Phòng PT Cá Nhân">Phòng HLV Cá Nhân</option>
+                        <option>Cardio &amp; Yoga Studio</option>
+                        <option>Sàn Boxing Zone</option>
+                    </select>
+                    <button type="submit" class="btn-primary-orange">✓ Check-in</button>
+                </form>
+            }
         </div>
 
         <div class="stats-card motion-card ai-chat-panel" style="height:540px;">
@@ -74,22 +95,58 @@
                 <div style="display:flex; align-items:center; gap:12px;">
                     <img src="~/images/pt_coach_2.jpg" alt="AI Coach" class="trainer-avatar" />
                     <div>
-                        <div class="card-title-lg">ChatBoxAI Vertix Club</div>
-                        <div style="font-size:13px; color:var(--text-sub);">Trợ lý dữ liệu hội viên, doanh thu &amp; lịch tập</div>
+                        <div class="card-title-lg">
+                            @(isTrainer ? "Trợ lý HLV AI — Vertix Club" : isMember ? "Trợ lý Cá nhân AI — Vertix Club" : "ChatBoxAI Quản trị — Vertix Club")
+                        </div>
+                        <div style="font-size:13px; color:var(--text-sub);">
+                            @(isTrainer
+                                ? "Hỗ trợ lịch dạy, học viên phụ trách, cảnh báo chuyên cần & giáo án"
+                                : isMember
+                                    ? "Tra cứu thẻ tập, điểm thưởng, lịch tập & tư vấn dinh dưỡng cá nhân"
+                                    : "Phân tích nguy cơ bỏ tập ML.NET, dự báo doanh thu & vận hành CLB")
+                        </div>
                     </div>
                 </div>
             </div>
 
             <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
-                <button type="button" class="btn-outline-sm" onclick="sendAiChatMessage('Hội viên nào có nguy cơ nghỉ tập cao?')">⚠ Nguy cơ bỏ tập</button>
-                <button type="button" class="btn-outline-sm" onclick="sendAiChatMessage('Dự báo doanh thu tháng sau?')">📈 Dự báo doanh thu</button>
-                <button type="button" class="btn-outline-sm" onclick="sendAiChatMessage('Bảng giá các gói tập?')">💳 Bảng giá gói tập</button>
-                <button type="button" class="btn-outline-sm" onclick="sendAiChatMessage('Gợi ý lịch tập cho người mới')">💪 Tư vấn lịch tập</button>
+                @if (isTrainer)
+                {
+                    <button type="button" class="btn-outline-sm" onclick="sendAiChatMessage('Lịch dạy sắp tới của tôi gồm những buổi nào?')">📅 Lịch dạy của tôi</button>
+                    <button type="button" class="btn-outline-sm" onclick="sendAiChatMessage('Danh sách học viên tôi đang phụ trách và tình trạng chuyên cần?')">👥 Học viên phụ trách</button>
+                    <button type="button" class="btn-outline-sm" onclick="sendAiChatMessage('Học viên nào của tôi lâu chưa đi tập cần nhắc lịch?')">🚨 Nhắc lịch học viên</button>
+                    <button type="button" class="btn-outline-sm" onclick="sendAiChatMessage('Gợi ý giáo án tập luyện chuẩn cho học viên tăng cơ giảm mỡ')">💪 Gợi ý giáo án</button>
+                }
+                else if (isMember)
+                {
+                    <button type="button" class="btn-outline-sm" onclick="sendAiChatMessage('Thông tin thẻ hội viên, hạn gói và điểm thưởng của tôi hiện tại?')">🏅 Thẻ &amp; Điểm của tôi</button>
+                    <button type="button" class="btn-outline-sm" onclick="sendAiChatMessage('Lịch tập sắp tới của tôi là gì?')">📅 Lịch tập của tôi</button>
+                    <button type="button" class="btn-outline-sm" onclick="sendAiChatMessage('Bảng giá các gói tập và gói nào phù hợp để gia hạn?')">💳 Tư vấn gói tập</button>
+                    <button type="button" class="btn-outline-sm" onclick="sendAiChatMessage('Gợi ý lịch tập và chế độ dinh dưỡng cho người mới tăng cơ giảm mỡ')">💪 Lịch tập &amp; Dinh dưỡng</button>
+                }
+                else
+                {
+                    <button type="button" class="btn-outline-sm" onclick="sendAiChatMessage('Hội viên nào có nguy cơ nghỉ tập cao?')">⚠ Nguy cơ bỏ tập</button>
+                    <button type="button" class="btn-outline-sm" onclick="sendAiChatMessage('Dự báo doanh thu tháng sau?')">📈 Dự báo doanh thu</button>
+                    <button type="button" class="btn-outline-sm" onclick="sendAiChatMessage('Tổng quan tình hình phòng gym hôm nay?')">📊 Tổng quan vận hành</button>
+                    <button type="button" class="btn-outline-sm" onclick="sendAiChatMessage('Bảng giá các gói tập?')">💳 Bảng giá gói tập</button>
+                }
             </div>
 
             <div id="aiChatMessages" class="ai-chat-messages">
                 <div class="chat-bubble bot">
-                    Xin chào! Mình là <strong>ChatBoxAI Vertix Club</strong>. Bạn cần tra cứu nhanh hội viên, gói tập, doanh thu hay phân tích dự báo?
+                    @if (isTrainer)
+                    {
+                        <span>Xin chào HLV <strong>@displayName</strong>! Bạn cần xem nhanh lịch dạy, học viên đang phụ trách, cảnh báo chuyên cần hay gợi ý giáo án?</span>
+                    }
+                    else if (isMember)
+                    {
+                        <span>Xin chào <strong>@displayName</strong>! Mình có thể giúp bạn xem thẻ tập &amp; điểm thưởng, lịch tập sắp tới, tư vấn gói gia hạn hoặc gợi ý lịch tập cá nhân.</span>
+                    }
+                    else
+                    {
+                        <span>Xin chào <strong>Quản trị viên</strong>! Mình là <strong>ChatBoxAI Vertix Club</strong> — sẵn sàng phân tích hội viên rủi ro bỏ tập, dự báo doanh thu ML.NET và tổng quan CLB.</span>
+                    }
                 </div>
             </div>
 
@@ -110,16 +167,17 @@
             <div class="compact-feed-grid">
                 @foreach (var c in Model.CheckIns.Take(6))
                 {
+                    var displayZone = c.KhuVuc.Equals("Phòng PT Cá Nhân", StringComparison.OrdinalIgnoreCase) ? "Phòng HLV Cá Nhân" : c.KhuVuc;
                     var zonePhoto = c.KhuVuc.Contains("Yoga", StringComparison.OrdinalIgnoreCase) ? "zone_yoga.jpg"
                         : c.KhuVuc.Contains("Boxing", StringComparison.OrdinalIgnoreCase) ? "zone_boxing.jpg"
                         : c.KhuVuc.Contains("PT", StringComparison.OrdinalIgnoreCase) ? "pkg_vip.jpg"
                         : "gym_hero_luxury.jpg";
                     <div class="compact-feed-item">
                         <div class="compact-feed-left">
-                            <img src="~/images/@zonePhoto" alt="@c.KhuVuc" class="compact-feed-avatar" />
+                            <img src="~/images/@zonePhoto" alt="@displayZone" class="compact-feed-avatar" />
                             <div style="min-width:0;">
                                 <div class="compact-feed-title">@c.TenHoiVien</div>
-                                <div class="compact-feed-sub">@c.KhuVuc • @c.ThoiGian.ToString("dd/MM HH:mm")</div>
+                                <div class="compact-feed-sub">@displayZone • @c.ThoiGian.ToString("dd/MM HH:mm")</div>
                             </div>
                         </div>
                         <span class="badge-pill badge-gold">@c.HangThanhVien</span>
@@ -130,8 +188,8 @@
 
         <div class="stats-card motion-card">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-                <div class="card-title-lg">Lịch PT &amp; GroupX hôm nay</div>
-                <a asp-action="Trainers" class="btn-outline-sm">Quản lý lịch →</a>
+                <div class="card-title-lg">Lịch HLV &amp; GroupX hôm nay</div>
+                <a asp-action="Trainers" class="btn-outline-sm">@(isMember ? "Xem lịch tập →" : "Quản lý lịch →")</a>
             </div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
                 @for (int i = 0; i < Math.Min(4, Model.LichTap.Count); i++)

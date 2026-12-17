@@ -36,6 +36,12 @@ document.addEventListener("DOMContentLoaded", () => {
     // 4. Gemini API Key prefill
     const input = document.getElementById("geminiKeyInput");
     if (input) input.value = localStorage.getItem("vertix_gemini_api_key") || "";
+
+    // 5. Mở sẵn modal chi tiết hội viên nếu có ?memberId=...
+    const initMemberEl = document.getElementById("initialMemberData");
+    if (initMemberEl) {
+        openMemberDetailFromCard(initMemberEl);
+    }
 });
 
 function toggleGlobalTheme() {
@@ -332,7 +338,7 @@ function openScheduleDetailFromCard(el) {
         if (badge) {
             const st = s.trangThai || "Đã đặt lịch";
             badge.textContent = st;
-            badge.className = "badge-pill " + (st === "Đang diễn ra" ? "badge-ok" : st === "Sắp diễn ra" ? "badge-gold" : "badge-navy");
+            badge.className = "badge-pill " + (st === "Đang diễn ra" || st === "Hoàn thành" ? "badge-ok" : st === "Đã hủy" ? "badge-danger" : st === "Sắp diễn ra" ? "badge-gold" : "badge-navy");
         }
 
         const memberBtn = document.getElementById("schedDetailMemberBtn");
@@ -344,6 +350,13 @@ function openScheduleDetailFromCard(el) {
                 memberBtn.style.display = "none";
             }
         }
+
+        const schedStatusMaLich = document.getElementById("schedStatusMaLich");
+        if (schedStatusMaLich) schedStatusMaLich.value = s.maLich || "";
+        const schedStatusSelect = document.getElementById("schedStatusSelect");
+        if (schedStatusSelect && s.trangThai) schedStatusSelect.value = s.trangThai;
+        const schedDeleteMaLich = document.getElementById("schedDeleteMaLich");
+        if (schedDeleteMaLich) schedDeleteMaLich.value = s.maLich || "";
 
         openModal("modalScheduleDetail");
     } catch (e) {
@@ -378,9 +391,12 @@ function openTrainerDetailFromCard(el) {
         setText("trainerDetailClients", `${t.clientCount ?? 0} hội viên`);
         setText("trainerDetailSessions", `${t.sessCount ?? 0} buổi dạy`);
 
+        const trainerDeleteInput = document.getElementById("trainerDeleteMaHlv");
+        if (trainerDeleteInput) trainerDeleteInput.value = t.maHlv || "";
+
         openModal("modalTrainerDetail");
     } catch (e) {
-        console.error("Không đọc được hồ sơ PT:", e);
+        console.error("Không đọc được hồ sơ HLV:", e);
     }
 }
 
@@ -499,10 +515,13 @@ function openPackageDetailFromCard(el) {
         setText("pkgDetailTitle", g.tenGoi || "Gói tập Vertix");
         setText("pkgDetailPrice", `${Number(g.gia || 0).toLocaleString("vi-VN")} đ`);
         setText("pkgDetailDays", `${g.thoiHanNgay ?? 0} ngày`);
-        setText("pkgDetailPt", `${g.soBuoiPt ?? 0} buổi PT`);
+        setText("pkgDetailPt", `${g.soBuoiPt ?? 0} buổi HLV`);
         setText("pkgDetailPoints", `+${g.diemThuong ?? 0} pts`);
         setText("pkgDetailEnrolled", `${g.enrolledCount ?? 0} hội viên`);
         setText("pkgDetailDesc", g.moTa || "Quyền lợi tập luyện toàn khu vực CLB.");
+
+        const pkgDel = document.getElementById("pkgDetailDeleteId");
+        if (pkgDel) pkgDel.value = g.maGoi || "";
 
         openModal("modalPackageDetail");
     } catch (e) {
@@ -518,6 +537,76 @@ function enrollFromPackageDetail() {
         select.value = String(activePackageDetail.maGoi);
     }
     openModal("modalQuickEnroll");
+}
+
+function openAddPackageModal() {
+    const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val;
+    };
+    const title = document.getElementById("pkgFormTitle");
+    if (title) title.textContent = "Thêm Gói tập mới";
+    setVal("pkgFormMaGoi", "0");
+    setVal("pkgFormTenGoi", "");
+    setVal("pkgFormThoiHan", "30");
+    setVal("pkgFormGia", "950000");
+    setVal("pkgFormSoBuoiPt", "2");
+    setVal("pkgFormDiemThuong", "500");
+    setVal("pkgFormMoTa", "");
+    openModal("modalAddPackage");
+}
+
+function editCurrentPackageDetail() {
+    if (!activePackageDetail) return;
+    closeModal("modalPackageDetail");
+    const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val ?? "";
+    };
+    const title = document.getElementById("pkgFormTitle");
+    if (title) title.textContent = "Cập nhật Gói tập";
+    setVal("pkgFormMaGoi", activePackageDetail.maGoi || 0);
+    setVal("pkgFormTenGoi", activePackageDetail.tenGoi || "");
+    setVal("pkgFormThoiHan", activePackageDetail.thoiHanNgay ?? 30);
+    setVal("pkgFormGia", activePackageDetail.gia ?? 0);
+    setVal("pkgFormSoBuoiPt", activePackageDetail.soBuoiPt ?? 0);
+    setVal("pkgFormDiemThuong", activePackageDetail.diemThuong ?? 0);
+    setVal("pkgFormMoTa", activePackageDetail.moTa || "");
+    openModal("modalAddPackage");
+}
+
+function openAddTrainerModal() {
+    const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val;
+    };
+    const title = document.getElementById("trainerFormTitle");
+    if (title) title.textContent = "Thêm Huấn luyện viên mới";
+    setVal("trainerFormMaHlv", "0");
+    setVal("trainerFormHoTen", "");
+    setVal("trainerFormChuyenMon", "");
+    setVal("trainerFormSdt", "");
+    setVal("trainerFormKinhNghiem", "3");
+    setVal("trainerFormTrangThai", "Đang làm việc");
+    openModal("modalSaveTrainer");
+}
+
+function editCurrentTrainerDetail() {
+    if (!activeTrainerDetail) return;
+    closeModal("modalTrainerDetail");
+    const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val ?? "";
+    };
+    const title = document.getElementById("trainerFormTitle");
+    if (title) title.textContent = "Cập nhật Huấn luyện viên";
+    setVal("trainerFormMaHlv", activeTrainerDetail.maHlv || 0);
+    setVal("trainerFormHoTen", activeTrainerDetail.hoTen || "");
+    setVal("trainerFormChuyenMon", activeTrainerDetail.chuyenMon || "");
+    setVal("trainerFormSdt", activeTrainerDetail.sdt || "");
+    setVal("trainerFormKinhNghiem", activeTrainerDetail.kinhNghiemNam ?? 1);
+    setVal("trainerFormTrangThai", activeTrainerDetail.trangThai || "Đang làm việc");
+    openModal("modalSaveTrainer");
 }
 
 function filterGenericTable(tableId, query) {
@@ -537,6 +626,8 @@ function openEditMemberModal(hv) {
     document.getElementById("editMaHlv").value = hv.maHlv || "";
     document.getElementById("editHang").value = hv.hangThanhVien || "Silver";
     document.getElementById("editTrangThai").value = hv.trangThai || "Hoạt động";
+    const expInput = document.getElementById("editNgayHetHan");
+    if (expInput) expInput.value = hv.ngayHetHanValue || "";
     openModal("modalEditMember");
 }
 

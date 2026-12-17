@@ -1,10 +1,19 @@
+@using System.Security.Claims
 @using QuanLyPhongGym_Web.Models
+@inject Microsoft.Extensions.Configuration.IConfiguration Config
 @{
     var pageModel = Model as GymPageModel;
     var activeTab = pageModel?.ActiveTab ?? "Overview";
     var isOverview = string.Equals(activeTab, "Overview", StringComparison.OrdinalIgnoreCase);
     var isDark = pageModel?.IsDarkTheme ?? false;
     var alertCount = pageModel?.AlertBadgeCount ?? 0;
+    var swaggerUrl = (Config["ApiBaseUrl"] ?? "http://localhost:5023").TrimEnd('/') + "/swagger";
+    var role = User.FindFirstValue(ClaimTypes.Role) ?? "Member";
+    var userName = User.Identity?.Name ?? "Vertix User";
+    var isAdmin = string.Equals(role, "Admin", StringComparison.OrdinalIgnoreCase);
+    var isTrainer = string.Equals(role, "Trainer", StringComparison.OrdinalIgnoreCase);
+    var isMember = string.Equals(role, "Member", StringComparison.OrdinalIgnoreCase);
+    var roleLabel = isAdmin ? "Admin" : isTrainer ? "HLV" : "Hội viên";
 }
 <!DOCTYPE html>
 <html lang="vi">
@@ -35,13 +44,28 @@
 
                 <nav class="vertix-nav" aria-label="Danh mục trang">
                     <a asp-controller="Home" asp-action="Index" class="vertix-nav-link @(activeTab == "Overview" ? "active" : "")">Tổng quan</a>
-                    <a asp-controller="Home" asp-action="Members" class="vertix-nav-link @(activeTab == "Members" ? "active" : "")">Hội viên</a>
+                    @if (isAdmin || isTrainer)
+                    {
+                        <a asp-controller="Home" asp-action="Members" class="vertix-nav-link @(activeTab == "Members" ? "active" : "")">@(isTrainer ? "Học viên" : "Hội viên")</a>
+                    }
                     <a asp-controller="Home" asp-action="Activity" class="vertix-nav-link @(activeTab == "Activity" ? "active" : "")">Check-in AI</a>
-                    <a asp-controller="Home" asp-action="Packages" class="vertix-nav-link @(activeTab == "Packages" ? "active" : "")">Gói tập</a>
+                    @if (isAdmin || isMember)
+                    {
+                        <a asp-controller="Home" asp-action="Packages" class="vertix-nav-link @(activeTab == "Packages" ? "active" : "")">Gói tập</a>
+                    }
                     <a asp-controller="Home" asp-action="Trainers" class="vertix-nav-link @(activeTab == "Trainers" ? "active" : "")">HLV &amp; Lịch</a>
-                    <a asp-controller="Home" asp-action="Invoices" class="vertix-nav-link @(activeTab == "Invoices" ? "active" : "")">Hóa đơn</a>
-                    <a asp-controller="Home" asp-action="Analytics" class="vertix-nav-link @(activeTab == "Analytics" ? "active" : "")">ML.NET</a>
-                    <a asp-controller="Home" asp-action="Program" class="vertix-nav-link @(activeTab == "Program" ? "active" : "")">Rewards</a>
+                    @if (isAdmin || isMember)
+                    {
+                        <a asp-controller="Home" asp-action="Invoices" class="vertix-nav-link @(activeTab == "Invoices" ? "active" : "")">@(isMember ? "Hóa đơn của tôi" : "Hóa đơn")</a>
+                    }
+                    @if (isAdmin)
+                    {
+                        <a asp-controller="Home" asp-action="Analytics" class="vertix-nav-link @(activeTab == "Analytics" ? "active" : "")">ML.NET</a>
+                    }
+                    @if (isAdmin || isMember)
+                    {
+                        <a asp-controller="Home" asp-action="Program" class="vertix-nav-link @(activeTab == "Program" ? "active" : "")">Rewards</a>
+                    }
                 </nav>
 
                 <div class="vertix-actions">
@@ -51,10 +75,12 @@
                     <button type="button" class="icon-circle-btn" title="Cấu hình Gemini API Key" onclick="openModal('modalGeminiKey')">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01A1.65 1.65 0 0 0 10 3.09V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
                     </button>
-                    <a asp-controller="Home" asp-action="Members" class="btn-espresso-header" title="Quản trị viên: Lê Văn Hải">
-                        <span>Quản trị</span>
-                        <span class="cta-arrow-circle">→</span>
-                    </a>
+                    <form asp-controller="Account" asp-action="Logout" method="post" style="margin:0;">
+                        <button type="submit" class="btn-espresso-header" title="@userName (@roleLabel) — Bấm để đăng xuất">
+                            <span>@roleLabel: @userName</span>
+                            <span class="cta-arrow-circle">↪</span>
+                        </button>
+                    </form>
                 </div>
             </header>
 
@@ -70,10 +96,13 @@
                             </a>
 
                             <!-- 2. Hội viên & Thẻ -->
-                            <a asp-controller="Home" asp-action="Members" class="navy-rail-btn @(activeTab == "Members" ? "active" : "")">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                                <span class="rail-tooltip">2. Hội viên &amp; Thẻ</span>
-                            </a>
+                            @if (isAdmin || isTrainer)
+                            {
+                                <a asp-controller="Home" asp-action="Members" class="navy-rail-btn @(activeTab == "Members" ? "active" : "")">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                    <span class="rail-tooltip">@(isTrainer ? "2. Học viên của tôi" : "2. Hội viên & Thẻ")</span>
+                                </a>
+                            }
 
                             <!-- 3. Check-in & ChatBoxAI -->
                             <a asp-controller="Home" asp-action="Activity" class="navy-rail-btn @(activeTab == "Activity" ? "active" : "")">
@@ -86,16 +115,22 @@
                             </a>
 
                             <!-- 4. Gói tập & Dịch vụ -->
-                            <a asp-controller="Home" asp-action="Packages" class="navy-rail-btn @(activeTab == "Packages" ? "active" : "")">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6.5 6.5h11v11h-11z" opacity="0"/><path d="M6 7v10M18 7v10M3 9.5v5M21 9.5v5M6 12h12"/></svg>
-                                <span class="rail-tooltip">4. Gói tập &amp; Khu vực</span>
-                            </a>
+                            @if (isAdmin || isMember)
+                            {
+                                <a asp-controller="Home" asp-action="Packages" class="navy-rail-btn @(activeTab == "Packages" ? "active" : "")">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6.5 6.5h11v11h-11z" opacity="0"/><path d="M6 7v10M18 7v10M3 9.5v5M21 9.5v5M6 12h12"/></svg>
+                                    <span class="rail-tooltip">4. Gói tập &amp; Khu vực</span>
+                                </a>
+                            }
 
                             <!-- 5. Phân tích ML.NET -->
-                            <a asp-controller="Home" asp-action="Analytics" class="navy-rail-btn @(activeTab == "Analytics" ? "active" : "")">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-                                <span class="rail-tooltip">5. Dự báo ML.NET</span>
-                            </a>
+                            @if (isAdmin)
+                            {
+                                <a asp-controller="Home" asp-action="Analytics" class="navy-rail-btn @(activeTab == "Analytics" ? "active" : "")">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                                    <span class="rail-tooltip">5. Dự báo ML.NET</span>
+                                </a>
+                            }
 
                             <!-- 6. HLV & Lịch tập -->
                             <a asp-controller="Home" asp-action="Trainers" class="navy-rail-btn @(activeTab == "Trainers" ? "active" : "")">
@@ -104,16 +139,22 @@
                             </a>
 
                             <!-- 7. Hóa đơn -->
-                            <a asp-controller="Home" asp-action="Invoices" class="navy-rail-btn @(activeTab == "Invoices" ? "active" : "")">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-                                <span class="rail-tooltip">7. Hóa đơn &amp; Doanh thu</span>
-                            </a>
+                            @if (isAdmin || isMember)
+                            {
+                                <a asp-controller="Home" asp-action="Invoices" class="navy-rail-btn @(activeTab == "Invoices" ? "active" : "")">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                                    <span class="rail-tooltip">@(isMember ? "7. Hóa đơn của tôi" : "7. Hóa đơn & Doanh thu")</span>
+                                </a>
+                            }
 
                             <!-- 8. Rewards -->
-                            <a asp-controller="Home" asp-action="Program" class="navy-rail-btn @(activeTab == "Program" ? "active" : "")">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="8" r="5.5"/><path d="M15.4 12.6L17 22l-5-2.8L7 22l1.6-9.4"/></svg>
-                                <span class="rail-tooltip">8. Rewards &amp; Ưu đãi</span>
-                            </a>
+                            @if (isAdmin || isMember)
+                            {
+                                <a asp-controller="Home" asp-action="Program" class="navy-rail-btn @(activeTab == "Program" ? "active" : "")">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="8" r="5.5"/><path d="M15.4 12.6L17 22l-5-2.8L7 22l1.6-9.4"/></svg>
+                                    <span class="rail-tooltip">8. Rewards &amp; Ưu đãi</span>
+                                </a>
+                            }
                         </div>
 
                         <div class="rail-group">
@@ -122,7 +163,7 @@
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
                                 <span class="rail-tooltip">Đổi Sáng / Tối</span>
                             </button>
-                            <a href="http://localhost:5023/swagger" target="_blank" class="navy-rail-btn">
+                            <a href="@swaggerUrl" target="_blank" rel="noopener noreferrer" class="navy-rail-btn">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
                                 <span class="rail-tooltip">Swagger REST API</span>
                             </a>
@@ -188,16 +229,31 @@
     <!-- Modal Điều hướng nhanh -->
     <div id="modalQuickNav" class="modal-backdrop">
         <div class="modal-box">
-            <h3 style="margin-top:0; font-size:20px; font-family:var(--font-serif);">Điều hướng nhanh 8 phân hệ Vertix Club</h3>
+            <h3 style="margin-top:0; font-size:20px; font-family:var(--font-serif);">Điều hướng nhanh (@roleLabel)</h3>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px;">
-                <a asp-action="Index" class="btn-outline-sm">📊 1. Tổng quan Dashboard</a>
-                <a asp-action="Members" class="btn-outline-sm">👥 2. Quản lý 20 Hội viên</a>
-                <a asp-action="Activity" class="btn-outline-sm">💬 3. Check-in &amp; ChatBoxAI</a>
-                <a asp-action="Packages" class="btn-outline-sm">💳 4. 8 Gói tập CLB</a>
-                <a asp-action="Trainers" class="btn-outline-sm">🏋️ 5. 6 HLV &amp; 12 Lịch tập</a>
-                <a asp-action="Invoices" class="btn-outline-sm">🧾 6. Hóa đơn &amp; Doanh thu</a>
-                <a asp-action="Analytics" class="btn-outline-sm">🤖 7. Dự báo ML.NET</a>
-                <a asp-action="Program" class="btn-outline-sm">🏆 8. Rewards &amp; Đổi điểm</a>
+                <a asp-action="Index" class="btn-outline-sm">📊 Tổng quan</a>
+                @if (isAdmin || isTrainer)
+                {
+                    <a asp-action="Members" class="btn-outline-sm">👥 @(isTrainer ? "Học viên của tôi" : "Quản lý Hội viên")</a>
+                }
+                <a asp-action="Activity" class="btn-outline-sm">💬 Check-in &amp; ChatBoxAI</a>
+                @if (isAdmin || isMember)
+                {
+                    <a asp-action="Packages" class="btn-outline-sm">💳 Gói tập &amp; Dịch vụ</a>
+                }
+                <a asp-action="Trainers" class="btn-outline-sm">🏋️ HLV &amp; Lịch tập</a>
+                @if (isAdmin || isMember)
+                {
+                    <a asp-action="Invoices" class="btn-outline-sm">🧾 @(isMember ? "Hóa đơn của tôi" : "Hóa đơn & Doanh thu")</a>
+                }
+                @if (isAdmin)
+                {
+                    <a asp-action="Analytics" class="btn-outline-sm">🤖 Dự báo ML.NET</a>
+                }
+                @if (isAdmin || isMember)
+                {
+                    <a asp-action="Program" class="btn-outline-sm">🏆 Rewards &amp; Đổi điểm</a>
+                }
             </div>
             <div style="display:flex; justify-content:flex-end; margin-top:16px;">
                 <button type="button" class="btn-outline-sm" onclick="closeModal('modalQuickNav')">Đóng</button>
