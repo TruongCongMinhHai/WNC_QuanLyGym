@@ -1,4 +1,5 @@
 using System.Data;
+using System.Security.Cryptography;
 using Microsoft.Data.SqlClient;
 using QuanLyPhongGym_API.Models;
 
@@ -245,6 +246,19 @@ public class GymDbHelper
                 NGAY_GD NVARCHAR(50) NOT NULL,
                 SO_DIEM INT NOT NULL,
                 LOAI_GD NVARCHAR(30) NOT NULL
+            );
+
+            IF OBJECT_ID(N'dbo.tbTAIKHOAN', N'U') IS NULL
+            CREATE TABLE dbo.tbTAIKHOAN (
+                MATK INT NOT NULL PRIMARY KEY,
+                TENDANGNHAP NVARCHAR(100) NOT NULL UNIQUE,
+                MATKHAU_HASH NVARCHAR(256) NOT NULL,
+                HOTEN NVARCHAR(150) NOT NULL,
+                VAITRO NVARCHAR(30) NOT NULL,
+                MAHV INT NULL CONSTRAINT FK_TK_HV FOREIGN KEY REFERENCES dbo.tbHOIVIEN(MAHV),
+                MAHLV INT NULL CONSTRAINT FK_TK_HLV FOREIGN KEY REFERENCES dbo.tbHLV(MAHLV),
+                TRANGTHAI NVARCHAR(50) NOT NULL DEFAULT N'Hoạt động',
+                NGAY_TAO DATETIME NOT NULL DEFAULT GETDATE()
             );";
         await ExecuteNonQueryRawAsync(schemaSql);
 
@@ -254,6 +268,7 @@ public class GymDbHelper
                 await SeedInitialDataAsync();
                 await EnsureRichDemoDataAsync();
             }
+            await EnsureDefaultAccountsAsync();
             _isInitialized = true;
         }
         finally
@@ -548,6 +563,9 @@ public class GymDbHelper
             new SqlParameter("@mota", g.MoTa));
     }
 
+    public async Task<int> DeleteGoiTapAsync(int maGoi)
+        => await ExecuteNonQueryAsync("DELETE FROM dbo.tbGOITAP WHERE MAGOI = @id", new SqlParameter("@id", maGoi));
+
     public async Task<List<HuanLuyenVien>> GetAllHlvAsync()
     {
         var dt = await GetDataTableAsync("SELECT * FROM dbo.tbHLV ORDER BY MAHLV ASC");
@@ -566,6 +584,35 @@ public class GymDbHelper
         }
         return list;
     }
+
+    public async Task<int> UpsertHlvAsync(HuanLuyenVien hlv)
+    {
+        if (hlv.MaHlv <= 0)
+        {
+            hlv.MaHlv = Convert.ToInt32(await ExecuteScalarAsync("SELECT ISNULL(MAX(MAHLV), 0) + 1 FROM dbo.tbHLV"));
+            const string insertSql = @"INSERT INTO dbo.tbHLV (MAHLV, HOTEN, CHUYENMON, SDT, KINHNGHIEM_NAM, TRANGTHAI)
+                                       VALUES (@id, @ten, @cm, @sdt, @kn, @tt)";
+            return await ExecuteNonQueryAsync(insertSql,
+                new SqlParameter("@id", hlv.MaHlv),
+                new SqlParameter("@ten", hlv.HoTen),
+                new SqlParameter("@cm", hlv.ChuyenMon),
+                new SqlParameter("@sdt", hlv.Sdt),
+                new SqlParameter("@kn", hlv.KinhNghiemNam),
+                new SqlParameter("@tt", string.IsNullOrWhiteSpace(hlv.TrangThai) ? "Đang làm việc" : hlv.TrangThai));
+        }
+
+        const string updateSql = @"UPDATE dbo.tbHLV SET HOTEN=@ten, CHUYENMON=@cm, SDT=@sdt, KINHNGHIEM_NAM=@kn, TRANGTHAI=@tt WHERE MAHLV=@id";
+        return await ExecuteNonQueryAsync(updateSql,
+            new SqlParameter("@id", hlv.MaHlv),
+            new SqlParameter("@ten", hlv.HoTen),
+            new SqlParameter("@cm", hlv.ChuyenMon),
+            new SqlParameter("@sdt", hlv.Sdt),
+            new SqlParameter("@kn", hlv.KinhNghiemNam),
+            new SqlParameter("@tt", string.IsNullOrWhiteSpace(hlv.TrangThai) ? "Đang làm việc" : hlv.TrangThai));
+    }
+
+    public async Task<int> DeleteHlvAsync(int maHlv)
+        => await ExecuteNonQueryAsync("DELETE FROM dbo.tbHLV WHERE MAHLV = @id", new SqlParameter("@id", maHlv));
 
     public async Task<List<HoiVien>> GetAllHoiVienAsync()
     {
@@ -711,6 +758,7 @@ public class GymDbHelper
         using var tx = conn.BeginTransaction();
         try
         {
+            await ExecuteNonQueryTxAsync(conn, tx, "DELETE FROM dbo.tbTAIKHOAN WHERE MAHV=@id", new SqlParameter("@id", maHv));
             await ExecuteNonQueryTxAsync(conn, tx, "DELETE FROM dbo.tbLICHSUDIEM WHERE MAHV=@id", new SqlParameter("@id", maHv));
             await ExecuteNonQueryTxAsync(conn, tx, "DELETE FROM dbo.tbLICHTAP WHERE MAHV=@id", new SqlParameter("@id", maHv));
             await ExecuteNonQueryTxAsync(conn, tx, "DELETE FROM dbo.tbCHECKIN WHERE MAHV=@id", new SqlParameter("@id", maHv));
@@ -1071,6 +1119,160 @@ public class GymDbHelper
             new SqlParameter("@pt", item.PhongTap),
             new SqlParameter("@tt", string.IsNullOrWhiteSpace(item.TrangThai) ? "Đã đặt lịch" : item.TrangThai));
         return item.MaLich;
+    }
+
+    public async Task<int> UpdateLichTapStatusAsync(int maLich, string trangThai)
+        => await ExecuteNonQueryAsync(
+            "UPDATE dbo.tbLICHTAP SET TRANGTHAI = @tt WHERE MALICH = @id",
+            new SqlParameter("@id", maLich),
+            new SqlParameter("@tt", trangThai));
+
+    public async Task<int> DeleteLichTapAsync(int maLich)
+        => await ExecuteNonQueryAsync("DELETE FROM dbo.tbLICHTAP WHERE MALICH = @id", new SqlParameter("@id", maLich));
+
+    private static string HashPassword(string password)
+    {
+        byte[] salt = RandomNumberGenerator.GetBytes(16);
+        byte[] hash = Rfc2898DeriveBytes.Pbkdf2(password, salt, 100_000, HashAlgorithmName.SHA256, 32);
+        return $"{Convert.ToBase64String(salt)}:{Convert.ToBase64String(hash)}";
+    }
+
+    private static bool VerifyPassword(string password, string storedHash)
+    {
+        var parts = storedHash.Split(':');
+        if (parts.Length != 2) return false;
+        try
+        {
+            byte[] salt = Convert.FromBase64String(parts[0]);
+            byte[] expected = Convert.FromBase64String(parts[1]);
+            byte[] actual = Rfc2898DeriveBytes.Pbkdf2(password, salt, 100_000, HashAlgorithmName.SHA256, 32);
+            return CryptographicOperations.FixedTimeEquals(actual, expected);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private async Task EnsureDefaultAccountsAsync()
+    {
+        var count = Convert.ToInt32(await ExecuteScalarRawAsync("SELECT COUNT(*) FROM dbo.tbTAIKHOAN"));
+        if (count > 0) return;
+
+        var adminHash = HashPassword("123456");
+        var trainerHash = HashPassword("123456");
+        var memberHash = HashPassword("123456");
+
+        var hasHlv1 = Convert.ToInt32(await ExecuteScalarRawAsync("SELECT COUNT(*) FROM dbo.tbHLV WHERE MAHLV = 1")) > 0;
+        var hasHv1 = Convert.ToInt32(await ExecuteScalarRawAsync("SELECT COUNT(*) FROM dbo.tbHOIVIEN WHERE MAHV = 1")) > 0;
+
+        const string sql = @"
+            INSERT INTO dbo.tbTAIKHOAN (MATK, TENDANGNHAP, MATKHAU_HASH, HOTEN, VAITRO, MAHV, MAHLV, TRANGTHAI)
+            VALUES (1, N'admin', @adminHash, N'Quản trị viên Vertix', N'Admin', NULL, NULL, N'Hoạt động');";
+        await ExecuteNonQueryRawAsync(sql, new SqlParameter("@adminHash", adminHash));
+
+        if (hasHlv1)
+        {
+            await ExecuteNonQueryRawAsync(
+                "INSERT INTO dbo.tbTAIKHOAN (MATK, TENDANGNHAP, MATKHAU_HASH, HOTEN, VAITRO, MAHV, MAHLV, TRANGTHAI) VALUES (2, N'hlv_bao', @h, N'Nguyễn Quốc Bảo', N'Trainer', NULL, 1, N'Hoạt động')",
+                new SqlParameter("@h", trainerHash));
+        }
+
+        if (hasHv1)
+        {
+            await ExecuteNonQueryRawAsync(
+                "INSERT INTO dbo.tbTAIKHOAN (MATK, TENDANGNHAP, MATKHAU_HASH, HOTEN, VAITRO, MAHV, MAHLV, TRANGTHAI) VALUES (3, N'levanhai', @h, N'Lê Văn Hải', N'Member', 1, NULL, N'Hoạt động')",
+                new SqlParameter("@h", memberHash));
+        }
+    }
+
+    public async Task<AuthUserDto?> AuthenticateAsync(LoginRequest req)
+    {
+        var username = req.TenDangNhap.Trim();
+        var dt = await GetDataTableAsync(
+            "SELECT TOP 1 * FROM dbo.tbTAIKHOAN WHERE TENDANGNHAP = @u AND TRANGTHAI = N'Hoạt động'",
+            new SqlParameter("@u", username));
+        if (dt.Rows.Count == 0) return null;
+
+        var r = dt.Rows[0];
+        var hash = r["MATKHAU_HASH"]?.ToString() ?? "";
+        if (!VerifyPassword(req.MatKhau, hash)) return null;
+
+        return new AuthUserDto
+        {
+            MaTk = Convert.ToInt32(r["MATK"]),
+            TenDangNhap = r["TENDANGNHAP"].ToString() ?? "",
+            HoTen = r["HOTEN"].ToString() ?? "",
+            VaiTro = r["VAITRO"].ToString() ?? "Member",
+            MaHv = r["MAHV"] == DBNull.Value ? null : Convert.ToInt32(r["MAHV"]),
+            MaHlv = r["MAHLV"] == DBNull.Value ? null : Convert.ToInt32(r["MAHLV"])
+        };
+    }
+
+    public async Task<(bool Ok, string Message, AuthUserDto? User)> RegisterMemberAccountAsync(RegisterRequest req)
+    {
+        var username = req.TenDangNhap.Trim();
+        var fullName = req.HoTen.Trim();
+        var sdt = req.Sdt.Trim();
+        var email = req.Email?.Trim() ?? "";
+        var gender = string.IsNullOrWhiteSpace(req.GioiTinh) ? "Nam" : req.GioiTinh.Trim();
+
+        await EnsureReadyAsync();
+        using var conn = GetConnection();
+        await conn.OpenAsync();
+        using var tx = conn.BeginTransaction();
+        try
+        {
+            var exists = Convert.ToInt32(await ExecuteScalarTxAsync(conn, tx,
+                "SELECT COUNT(*) FROM dbo.tbTAIKHOAN WHERE TENDANGNHAP = @u",
+                new SqlParameter("@u", username)));
+            if (exists > 0)
+            {
+                await tx.RollbackAsync();
+                return (false, "Tên đăng nhập đã tồn tại. Vui lòng chọn tên khác.", null);
+            }
+
+            int maHv = Convert.ToInt32(await ExecuteScalarTxAsync(conn, tx, "SELECT ISNULL(MAX(MAHV), 0) + 1 FROM dbo.tbHOIVIEN"));
+            string maThe = $"VTX-{1000 + maHv * 17}-MEM";
+
+            await ExecuteNonQueryTxAsync(conn, tx, @"
+                INSERT INTO dbo.tbHOIVIEN (MAHV, HOTEN, SDT, EMAIL, GIOITINH, NGAY_HET_HAN, MAGOI_HIEN_TAI, MAHLV, DIEM_TICH_LUY, HANG_THANH_VIEN, MA_THE, THAM_NIEN_THANG, TRANGTHAI)
+                VALUES (@id, @ten, @sdt, @email, @gt, @hetHan, NULL, NULL, 100, N'Silver', @maThe, 1, N'Hoạt động')",
+                new SqlParameter("@id", maHv),
+                new SqlParameter("@ten", fullName),
+                new SqlParameter("@sdt", sdt),
+                new SqlParameter("@email", email),
+                new SqlParameter("@gt", gender),
+                new SqlParameter("@hetHan", DateTime.Today.AddDays(30)),
+                new SqlParameter("@maThe", maThe));
+
+            int maTk = Convert.ToInt32(await ExecuteScalarTxAsync(conn, tx, "SELECT ISNULL(MAX(MATK), 0) + 1 FROM dbo.tbTAIKHOAN"));
+            var hash = HashPassword(req.MatKhau);
+            await ExecuteNonQueryTxAsync(conn, tx, @"
+                INSERT INTO dbo.tbTAIKHOAN (MATK, TENDANGNHAP, MATKHAU_HASH, HOTEN, VAITRO, MAHV, MAHLV, TRANGTHAI)
+                VALUES (@tk, @u, @h, @ten, N'Member', @hv, NULL, N'Hoạt động')",
+                new SqlParameter("@tk", maTk),
+                new SqlParameter("@u", username),
+                new SqlParameter("@h", hash),
+                new SqlParameter("@ten", fullName),
+                new SqlParameter("@hv", maHv));
+
+            await tx.CommitAsync();
+            return (true, "Đăng ký tài khoản hội viên thành công!", new AuthUserDto
+            {
+                MaTk = maTk,
+                TenDangNhap = username,
+                HoTen = fullName,
+                VaiTro = "Member",
+                MaHv = maHv,
+                MaHlv = null
+            });
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            throw;
+        }
     }
 
     public async Task<int> InsertHoaDonAsync(HoaDon hd)

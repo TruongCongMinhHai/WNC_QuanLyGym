@@ -121,3 +121,34 @@ public class DoiDiemRequest
     public int SoDiem { get; set; }
     public string TieuDe { get; set; } = "Đổi quà / Buổi tập PT";
 }
+
+public class LoginRequest
+{
+    public string TenDangNhap { get; set; } = string.Empty;
+    public string MatKhau { get; set; } = string.Empty;
+}
+
+public class RegisterRequest
+{
+    public string HoTen { get; set; } = string.Empty;
+    public string Sdt { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
+    public string GioiTinh { get; set; } = "Nam";
+    public string TenDangNhap { get; set; } = string.Empty;
+    public string MatKhau { get; set; } = string.Empty;
+}
+
+public class AuthUserDto
+{
+    public int MaTk { get; set; }
+    public string TenDangNhap { get; set; } = string.Empty;
+    public string HoTen { get; set; } = string.Empty;
+    public string VaiTro { get; set; } = "Member";
+    public int? MaHv { get; set; }
+    public int? MaHlv { get; set; }
+}
+
+public class UpdateLichTapStatusRequest
+{
+    public string TrangThai { get; set; } = string.Empty;
+}

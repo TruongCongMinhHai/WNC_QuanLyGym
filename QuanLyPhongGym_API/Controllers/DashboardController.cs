@@ -52,6 +52,22 @@ public class DashboardController : ControllerBase
         }
     }
 
+    [HttpPut("lichtap/{id:int}/status")]
+    public async Task<IActionResult> UpdateLichTapStatus(int id, [FromBody] UpdateLichTapStatusRequest req)
+    {
+        if (string.IsNullOrWhiteSpace(req.TrangThai))
+            return BadRequest("Trạng thái lịch tập không hợp lệ.");
+        var rows = await _db.UpdateLichTapStatusAsync(id, req.TrangThai.Trim());
+        return rows == 0 ? NotFound("Không tìm thấy lịch tập.") : Ok(new { message = "Đã cập nhật trạng thái buổi tập!" });
+    }
+
+    [HttpDelete("lichtap/{id:int}")]
+    public async Task<IActionResult> DeleteLichTap(int id)
+    {
+        var rows = await _db.DeleteLichTapAsync(id);
+        return rows == 0 ? NotFound("Không tìm thấy lịch tập.") : NoContent();
+    }
+
     [HttpPost("hoadon")]
     public async Task<ActionResult> CreateHoaDon([FromBody] HoaDon hd)
     {
