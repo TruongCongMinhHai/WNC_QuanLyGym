@@ -9,8 +9,8 @@
     {
         "Khu Tạ & Máy Tầng 1",
         "Phòng PT Cá Nhân",
-        "Yoga & Pilates Studio",
-        "Sân Boxing Zone"
+        "Cardio & Yoga Studio",
+        "Sàn Boxing Zone"
     };
 
     var groupedCounts = o.HoatDongGanDay
@@ -94,7 +94,7 @@
     <div class="stats-card motion-card" style="animation-delay:0.12s; display:flex; flex-direction:column; justify-content:space-between;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
             <div class="card-title-lg">Doanh thu 6 tháng &amp; Dự báo</div>
-            <span class="badge-pill badge-gold">+@(ml.ForecastGrowthPercent)% T+1</span>
+            <span class="badge-pill badge-gold">@(ml.ForecastGrowthPercent >= 0 ? "+" : "")@(ml.ForecastGrowthPercent)% T+1</span>
         </div>
 
         <div class="chart-canvas-wrap" style="height:245px;">

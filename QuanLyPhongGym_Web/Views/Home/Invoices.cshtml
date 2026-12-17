@@ -102,7 +102,7 @@
         <button type="button" class="subtab-btn invoice-filter-btn active" onclick="filterInvoicesByMethod('', this)">Tất cả (@Model.HoaDons.Count)</button>
         @foreach (var m in methodGroups)
         {
-            <button type="button" class="subtab-btn invoice-filter-btn" onclick="filterInvoicesByMethod('@m.Method', this)">@m.Method (@m.Count)</button>
+            <button type="button" class="subtab-btn invoice-filter-btn" data-method="@m.Method" onclick="filterInvoicesByMethod(this.dataset.method || '', this)">@m.Method (@m.Count)</button>
         }
     </div>
 

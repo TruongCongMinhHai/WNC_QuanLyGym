@@ -3,10 +3,10 @@
     ViewData["Title"] = "Check-in & ChatBoxAI";
     var zones = new[]
     {
-        new { Name = "Khu Tạ & Máy Tầng 1", Img = "gym_hero_luxury.jpg", Desc = "Free Weight & Technogym" },
-        new { Name = "Phòng PT Cá Nhân", Img = "pkg_vip.jpg", Desc = "Huấn luyện 1-1 chuyên sâu" },
-        new { Name = "Cardio & Yoga Studio", Img = "member_lifestyle_pilates.jpg", Desc = "Yoga Pilates & Recovery" },
-        new { Name = "Sàn Boxing Zone", Img = "zone_boxing.jpg", Desc = "Boxing, Muay Thai & HIIT" }
+        new { Name = "Khu Tạ & Máy Tầng 1", Keyword = "Khu Tạ", Img = "gym_hero_luxury.jpg", Desc = "Free Weight & Technogym" },
+        new { Name = "Phòng PT Cá Nhân", Keyword = "PT", Img = "pkg_vip.jpg", Desc = "Huấn luyện 1-1 chuyên sâu" },
+        new { Name = "Cardio & Yoga Studio", Keyword = "Yoga", Img = "member_lifestyle_pilates.jpg", Desc = "Yoga Pilates & Recovery" },
+        new { Name = "Sàn Boxing Zone", Keyword = "Boxing", Img = "zone_boxing.jpg", Desc = "Boxing, Muay Thai & HIIT" }
     };
     var coachPics = new[] { "pt_coach_1.jpg", "pt_coach_2.jpg", "pt_coach_3.jpg", "pt_coach_4.jpg" };
 }
@@ -28,7 +28,9 @@
 <div class="showcase-row motion-card" style="margin-top:0; margin-bottom:20px;">
     @foreach (var z in zones)
     {
-        var count = Model.CheckIns.Count(c => c.KhuVuc.Contains(z.Name.Split(' ')[1], StringComparison.OrdinalIgnoreCase));
+        var count = Model.CheckIns.Count(c =>
+            c.KhuVuc.Equals(z.Name, StringComparison.OrdinalIgnoreCase) ||
+            c.KhuVuc.Contains(z.Keyword, StringComparison.OrdinalIgnoreCase));
         var pct = Math.Clamp(count * 8 + 20, 22, 95);
         <div class="media-card">
             <img src="~/images/@z.Img" alt="@z.Name" style="height:128px;" />

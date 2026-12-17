@@ -24,7 +24,7 @@
                 @Model.GoiTaps.Count gói tập linh hoạt từ Sinh viên, Yoga, Boxing đến VIP PT 1-1
             </p>
         </div>
-        <button type="button" class="btn-primary-orange" onclick="openModal('modalAddPackage')">+ Thêm gói tập mới</button>
+        <button type="button" class="btn-primary-orange" onclick="openAddPackageModal()">+ Thêm gói tập mới</button>
     </div>
 </div>
 
@@ -135,6 +135,7 @@
 
         <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
             <button type="button" class="btn-outline-sm" onclick="closeModal('modalPackageDetail')">Đóng</button>
+            <button type="button" class="btn-outline-sm" onclick="editCurrentPackageDetail()">✎ Sửa gói tập</button>
             <button type="button" class="btn-primary-orange" onclick="enrollFromPackageDetail()">Đăng ký cho Hội viên →</button>
         </div>
     </div>
@@ -182,20 +183,21 @@
 <div id="modalAddPackage" class="modal-backdrop" onclick="if (event.target === this) closeModal('modalAddPackage')">
     <div class="modal-box">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-            <h3 style="margin:0; font-family:var(--font-serif); font-size:22px;">Thêm / Cập nhật Gói tập</h3>
+            <h3 id="pkgFormTitle" style="margin:0; font-family:var(--font-serif); font-size:22px;">Thêm Gói tập mới</h3>
             <button type="button" class="btn-outline-sm" onclick="closeModal('modalAddPackage')">✕</button>
         </div>
         <form asp-action="SavePackage" method="post" style="display:flex; flex-direction:column; gap:12px;">
-            <input name="TenGoi" class="form-input" placeholder="Tên gói tập *" required />
+            <input type="hidden" id="pkgFormMaGoi" name="MaGoi" value="0" />
+            <input id="pkgFormTenGoi" name="TenGoi" class="form-input" placeholder="Tên gói tập *" required />
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-                <input name="ThoiHanNgay" type="number" class="form-input" placeholder="Thời hạn (ngày)" value="30" required />
-                <input name="Gia" type="number" class="form-input" placeholder="Giá gói (VNĐ)" value="950000" required />
+                <input id="pkgFormThoiHan" name="ThoiHanNgay" type="number" min="1" class="form-input" placeholder="Thời hạn (ngày)" value="30" required />
+                <input id="pkgFormGia" name="Gia" type="number" min="1000" class="form-input" placeholder="Giá gói (VNĐ)" value="950000" required />
             </div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-                <input name="SoBuoiPt" type="number" class="form-input" placeholder="Số buổi PT" value="2" required />
-                <input name="DiemThuong" type="number" class="form-input" placeholder="Điểm thưởng" value="500" required />
+                <input id="pkgFormSoBuoiPt" name="SoBuoiPt" type="number" min="0" class="form-input" placeholder="Số buổi PT" value="2" required />
+                <input id="pkgFormDiemThuong" name="DiemThuong" type="number" min="0" class="form-input" placeholder="Điểm thưởng" value="500" required />
             </div>
-            <input name="MoTa" class="form-input" placeholder="Mô tả quyền lợi gói tập..." required />
+            <input id="pkgFormMoTa" name="MoTa" class="form-input" placeholder="Mô tả quyền lợi gói tập..." required />
             <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:8px;">
                 <button type="button" class="btn-outline-sm" onclick="closeModal('modalAddPackage')">Hủy</button>
                 <button type="submit" class="btn-primary-orange">Lưu gói tập</button>

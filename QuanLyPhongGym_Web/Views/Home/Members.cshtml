@@ -122,7 +122,8 @@
                 thamNienThang = hv.ThamNienThang,
                 trangThai = hv.TrangThai,
                 soBuoi30Ngay = hv.SoBuoi30Ngay,
-                ngayHetHanText = expText
+                ngayHetHanText = expText,
+                ngayHetHanValue = hv.NgayHetHan?.ToString("yyyy-MM-dd") ?? ""
             });
             var searchBlob = $"{hv.HoTen} {hv.Sdt} {hv.MaThe} {hv.TenGoi} {hv.TenHlv} {hv.HangThanhVien} {hv.TrangThai}";
 
@@ -297,13 +298,13 @@
         thamNienThang = cardMember.ThamNienThang,
         trangThai = cardMember.TrangThai,
         soBuoi30Ngay = cardMember.SoBuoi30Ngay,
-        ngayHetHanText = cardMember.NgayHetHan?.ToString("dd/MM/yyyy") ?? "Chưa có"
+        ngayHetHanText = cardMember.NgayHetHan?.ToString("dd/MM/yyyy") ?? "Chưa có",
+        ngayHetHanValue = cardMember.NgayHetHan?.ToString("yyyy-MM-dd") ?? ""
     });
-    <script>
-        document.addEventListener("DOMContentLoaded", function () {
-            openMemberDetailModal(@Html.Raw(initialMemberJson), "@Url.Content("~/images/member_lifestyle_strength.jpg")");
-        });
-    </script>
+    <div id="initialMemberData"
+         data-member="@initialMemberJson"
+         data-photo="@Url.Content("~/images/member_lifestyle_strength.jpg")"
+         style="display:none;"></div>
 }
 
 <!-- Modal Thêm Hội viên -->
@@ -384,6 +385,10 @@
                 <option value="Sắp hết hạn">Sắp hết hạn</option>
                 <option value="Hết hạn">Hết hạn</option>
             </select>
+            <div>
+                <label for="editNgayHetHan" style="font-size:13px; font-weight:700; display:block; margin-bottom:4px; color:var(--text-sub);">Ngày hết hạn gói</label>
+                <input id="editNgayHetHan" name="NgayHetHan" type="date" class="form-input" />
+            </div>
             <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:8px;">
                 <button type="button" class="btn-outline-sm" onclick="closeModal('modalEditMember')">Hủy</button>
                 <button type="submit" class="btn-primary-orange">Cập nhật thay đổi</button>

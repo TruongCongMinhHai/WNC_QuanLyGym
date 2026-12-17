@@ -36,6 +36,12 @@ document.addEventListener("DOMContentLoaded", () => {
     // 4. Gemini API Key prefill
     const input = document.getElementById("geminiKeyInput");
     if (input) input.value = localStorage.getItem("vertix_gemini_api_key") || "";
+
+    // 5. Mở sẵn modal chi tiết hội viên nếu có ?memberId=...
+    const initMemberEl = document.getElementById("initialMemberData");
+    if (initMemberEl) {
+        openMemberDetailFromCard(initMemberEl);
+    }
 });
 
 function toggleGlobalTheme() {
@@ -520,6 +526,42 @@ function enrollFromPackageDetail() {
     openModal("modalQuickEnroll");
 }
 
+function openAddPackageModal() {
+    const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val;
+    };
+    const title = document.getElementById("pkgFormTitle");
+    if (title) title.textContent = "Thêm Gói tập mới";
+    setVal("pkgFormMaGoi", "0");
+    setVal("pkgFormTenGoi", "");
+    setVal("pkgFormThoiHan", "30");
+    setVal("pkgFormGia", "950000");
+    setVal("pkgFormSoBuoiPt", "2");
+    setVal("pkgFormDiemThuong", "500");
+    setVal("pkgFormMoTa", "");
+    openModal("modalAddPackage");
+}
+
+function editCurrentPackageDetail() {
+    if (!activePackageDetail) return;
+    closeModal("modalPackageDetail");
+    const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val ?? "";
+    };
+    const title = document.getElementById("pkgFormTitle");
+    if (title) title.textContent = "Cập nhật Gói tập";
+    setVal("pkgFormMaGoi", activePackageDetail.maGoi || 0);
+    setVal("pkgFormTenGoi", activePackageDetail.tenGoi || "");
+    setVal("pkgFormThoiHan", activePackageDetail.thoiHanNgay ?? 30);
+    setVal("pkgFormGia", activePackageDetail.gia ?? 0);
+    setVal("pkgFormSoBuoiPt", activePackageDetail.soBuoiPt ?? 0);
+    setVal("pkgFormDiemThuong", activePackageDetail.diemThuong ?? 0);
+    setVal("pkgFormMoTa", activePackageDetail.moTa || "");
+    openModal("modalAddPackage");
+}
+
 function filterGenericTable(tableId, query) {
     const q = (query || "").toLowerCase().trim();
     document.querySelectorAll(`#${tableId} tbody tr`).forEach((row) => {
@@ -537,6 +579,8 @@ function openEditMemberModal(hv) {
     document.getElementById("editMaHlv").value = hv.maHlv || "";
     document.getElementById("editHang").value = hv.hangThanhVien || "Silver";
     document.getElementById("editTrangThai").value = hv.trangThai || "Hoạt động";
+    const expInput = document.getElementById("editNgayHetHan");
+    if (expInput) expInput.value = hv.ngayHetHanValue || "";
     openModal("modalEditMember");
 }
 

@@ -2,6 +2,16 @@
 @{
     ViewData["Title"] = "Rewards Program";
     var hv = Model.ActiveMember;
+    var activeTier = hv.HangThanhVien is "Platinum" or "Gold" or "Silver" ? hv.HangThanhVien : "Silver";
+    var rewardOffers = new[]
+    {
+        new { Title = "1 buổi PT 1-1 chuyên sâu", Points = 1500, Img = "pkg_vip.jpg", RedeemTitle = "Đổi ưu đãi - 1 buổi PT 1-1 chuyên sâu" },
+        new { Title = "Voucher gia hạn 200K", Points = 2000, Img = "gym_hero_luxury.jpg", RedeemTitle = "Đổi ưu đãi - Voucher gia hạn 200K" },
+        new { Title = "Combo Whey + Bình lắc", Points = 800, Img = "pkg_starter.jpg", RedeemTitle = "Đổi ưu đãi - Combo Whey + Bình lắc" },
+        new { Title = "1 buổi Muay Thai / Boxing", Points = 1000, Img = "zone_boxing.jpg", RedeemTitle = "Đổi ưu đãi - 1 buổi Muay Thai / Boxing" },
+        new { Title = "Vé Sauna Đá muối VIP", Points = 600, Img = "zone_yoga.jpg", RedeemTitle = "Đổi ưu đãi - Vé Sauna Đá muối VIP" },
+        new { Title = "Tư vấn Dinh dưỡng & InBody", Points = 500, Img = "member_lifestyle_lounge.jpg", RedeemTitle = "Đổi ưu đãi - Tư vấn Dinh dưỡng & InBody" }
+    };
 }
 
 <div class="overview-header motion-card">
@@ -41,23 +51,23 @@
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
             <div class="card-title-lg">Đặc quyền theo Hạng</div>
             <div style="display:flex; gap:6px;">
-                <button type="button" class="subtab-btn tier-tab-btn" onclick="switchTierTab('Silver', this)">Silver</button>
-                <button type="button" class="subtab-btn tier-tab-btn active" onclick="switchTierTab('Gold', this)">Gold</button>
-                <button type="button" class="subtab-btn tier-tab-btn" onclick="switchTierTab('Platinum', this)">Platinum</button>
+                <button type="button" class="subtab-btn tier-tab-btn @(activeTier == "Silver" ? "active" : "")" onclick="switchTierTab('Silver', this)">Silver</button>
+                <button type="button" class="subtab-btn tier-tab-btn @(activeTier == "Gold" ? "active" : "")" onclick="switchTierTab('Gold', this)">Gold</button>
+                <button type="button" class="subtab-btn tier-tab-btn @(activeTier == "Platinum" ? "active" : "")" onclick="switchTierTab('Platinum', this)">Platinum</button>
             </div>
         </div>
 
-        <div id="tier-Silver" class="tier-pane" style="display:none; font-size:14.5px; color:var(--text-sub); line-height:1.9;">
+        <div id="tier-Silver" class="tier-pane" style="display:@(activeTier == "Silver" ? "block" : "none"); font-size:14.5px; color:var(--text-sub); line-height:1.9;">
             <div>✓ +50 pts mỗi lượt Check-in CLB</div>
             <div>✓ Đo InBody miễn phí 1 lần / tháng</div>
             <div>✓ Quà sinh nhật nước điện giải</div>
         </div>
-        <div id="tier-Gold" class="tier-pane" style="font-size:14.5px; color:var(--text-sub); line-height:1.9;">
+        <div id="tier-Gold" class="tier-pane" style="display:@(activeTier == "Gold" ? "block" : "none"); font-size:14.5px; color:var(--text-sub); line-height:1.9;">
             <div>✓ Nhân <strong>1.5x điểm thưởng</strong> khi gia hạn</div>
             <div>✓ 2 vé tập thử miễn phí cho bạn bè / tháng</div>
             <div>✓ Ưu tiên khung giờ vàng PT 17:00 – 20:00</div>
         </div>
-        <div id="tier-Platinum" class="tier-pane" style="display:none; font-size:14.5px; color:var(--text-sub); line-height:1.9;">
+        <div id="tier-Platinum" class="tier-pane" style="display:@(activeTier == "Platinum" ? "block" : "none"); font-size:14.5px; color:var(--text-sub); line-height:1.9;">
             <div>✓ Nhân đôi điểm (<strong>2x Points</strong>) mọi giao dịch</div>
             <div>✓ Tặng 4 buổi PT chuyên sâu &amp; InBody / quý</div>
             <div>✓ Giảm 20% phụ kiện &amp; VIP Recovery Zone</div>
@@ -72,89 +82,28 @@
         <div style="font-size:13.5px; color:var(--text-sub); margin-top:4px;">Chọn Activate để đổi điểm ngay</div>
 
         <div class="offers-row">
-            <div class="offer-tile">
-                <img src="~/images/pkg_vip.jpg" alt="1 buổi PT 1-1" class="offer-thumb" />
-                <div>
-                    <div style="font-weight:800; font-size:15px;">1 buổi PT 1-1 chuyên sâu</div>
-                    <div style="font-size:13px; color:var(--text-sub); margin-top:4px;">1.500 điểm</div>
+            @foreach (var offer in rewardOffers)
+            {
+                bool canRedeem = hv.MaHv > 0 && hv.DiemTichLuy >= offer.Points;
+                <div class="offer-tile">
+                    <img src="~/images/@offer.Img" alt="@offer.Title" class="offer-thumb" />
+                    <div>
+                        <div style="font-weight:800; font-size:15px;">@offer.Title</div>
+                        <div style="font-size:13px; color:var(--text-sub); margin-top:4px;">@offer.Points.ToString("N0") điểm</div>
+                    </div>
+                    <form asp-action="RedeemPoints" method="post" style="margin:0;">
+                        <input type="hidden" name="maHv" value="@hv.MaHv" />
+                        <input type="hidden" name="soDiem" value="@offer.Points" />
+                        <input type="hidden" name="tieuDe" value="@offer.RedeemTitle" />
+                        <button type="submit"
+                                class="@(canRedeem ? "btn-primary-orange" : "btn-outline-sm")"
+                                style="width:100%; @(canRedeem ? "" : "opacity:0.55; cursor:not-allowed;")"
+                                disabled="@(!canRedeem)">
+                            @(canRedeem ? "Activate" : "Chưa đủ điểm")
+                        </button>
+                    </form>
                 </div>
-                <form asp-action="RedeemPoints" method="post" style="margin:0;">
-                    <input type="hidden" name="maHv" value="@hv.MaHv" />
-                    <input type="hidden" name="soDiem" value="1500" />
-                    <input type="hidden" name="tieuDe" value="Đổi ưu đãi - 1 buổi PT 1-1 chuyên sâu" />
-                    <button type="submit" class="btn-primary-orange" style="width:100%;">Activate</button>
-                </form>
-            </div>
-
-            <div class="offer-tile">
-                <img src="~/images/gym_hero_luxury.jpg" alt="Voucher gia hạn" class="offer-thumb" />
-                <div>
-                    <div style="font-weight:800; font-size:15px;">Voucher gia hạn 200K</div>
-                    <div style="font-size:13px; color:var(--text-sub); margin-top:4px;">2.000 điểm</div>
-                </div>
-                <form asp-action="RedeemPoints" method="post" style="margin:0;">
-                    <input type="hidden" name="maHv" value="@hv.MaHv" />
-                    <input type="hidden" name="soDiem" value="2000" />
-                    <input type="hidden" name="tieuDe" value="Đổi ưu đãi - Voucher gia hạn 200K" />
-                    <button type="submit" class="btn-primary-orange" style="width:100%;">Activate</button>
-                </form>
-            </div>
-
-            <div class="offer-tile">
-                <img src="~/images/pkg_starter.jpg" alt="Combo Whey" class="offer-thumb" />
-                <div>
-                    <div style="font-weight:800; font-size:15px;">Combo Whey + Bình lắc</div>
-                    <div style="font-size:13px; color:var(--text-sub); margin-top:4px;">800 điểm</div>
-                </div>
-                <form asp-action="RedeemPoints" method="post" style="margin:0;">
-                    <input type="hidden" name="maHv" value="@hv.MaHv" />
-                    <input type="hidden" name="soDiem" value="800" />
-                    <input type="hidden" name="tieuDe" value="Đổi ưu đãi - Combo Whey + Bình lắc" />
-                    <button type="submit" class="btn-primary-orange" style="width:100%;">Activate</button>
-                </form>
-            </div>
-
-            <div class="offer-tile">
-                <img src="~/images/zone_boxing.jpg" alt="Buổi Boxing" class="offer-thumb" />
-                <div>
-                    <div style="font-weight:800; font-size:15px;">1 buổi Muay Thai / Boxing</div>
-                    <div style="font-size:13px; color:var(--text-sub); margin-top:4px;">1.000 điểm</div>
-                </div>
-                <form asp-action="RedeemPoints" method="post" style="margin:0;">
-                    <input type="hidden" name="maHv" value="@hv.MaHv" />
-                    <input type="hidden" name="soDiem" value="1000" />
-                    <input type="hidden" name="tieuDe" value="Đổi ưu đãi - 1 buổi Muay Thai / Boxing" />
-                    <button type="submit" class="btn-primary-orange" style="width:100%;">Activate</button>
-                </form>
-            </div>
-
-            <div class="offer-tile">
-                <img src="~/images/zone_yoga.jpg" alt="Yoga & Sauna" class="offer-thumb" />
-                <div>
-                    <div style="font-weight:800; font-size:15px;">Vé Sauna Đá muối VIP</div>
-                    <div style="font-size:13px; color:var(--text-sub); margin-top:4px;">600 điểm</div>
-                </div>
-                <form asp-action="RedeemPoints" method="post" style="margin:0;">
-                    <input type="hidden" name="maHv" value="@hv.MaHv" />
-                    <input type="hidden" name="soDiem" value="600" />
-                    <input type="hidden" name="tieuDe" value="Đổi ưu đãi - Vé Sauna Đá muối VIP" />
-                    <button type="submit" class="btn-primary-orange" style="width:100%;">Activate</button>
-                </form>
-            </div>
-
-            <div class="offer-tile">
-                <img src="~/images/member_lifestyle_lounge.jpg" alt="Đo InBody Pro" class="offer-thumb" />
-                <div>
-                    <div style="font-weight:800; font-size:15px;">Tư vấn Dinh dưỡng &amp; InBody</div>
-                    <div style="font-size:13px; color:var(--text-sub); margin-top:4px;">500 điểm</div>
-                </div>
-                <form asp-action="RedeemPoints" method="post" style="margin:0;">
-                    <input type="hidden" name="maHv" value="@hv.MaHv" />
-                    <input type="hidden" name="soDiem" value="500" />
-                    <input type="hidden" name="tieuDe" value="Đổi ưu đãi - Tư vấn Dinh dưỡng & InBody" />
-                    <button type="submit" class="btn-primary-orange" style="width:100%;">Activate</button>
-                </form>
-            </div>
+            }
         </div>
     </div>
 

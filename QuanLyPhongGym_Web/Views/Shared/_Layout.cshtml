@@ -1,10 +1,12 @@
 @using QuanLyPhongGym_Web.Models
+@inject Microsoft.Extensions.Configuration.IConfiguration Config
 @{
     var pageModel = Model as GymPageModel;
     var activeTab = pageModel?.ActiveTab ?? "Overview";
     var isOverview = string.Equals(activeTab, "Overview", StringComparison.OrdinalIgnoreCase);
     var isDark = pageModel?.IsDarkTheme ?? false;
     var alertCount = pageModel?.AlertBadgeCount ?? 0;
+    var swaggerUrl = (Config["ApiBaseUrl"] ?? "http://localhost:5023").TrimEnd('/') + "/swagger";
 }
 <!DOCTYPE html>
 <html lang="vi">
@@ -122,7 +124,7 @@
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
                                 <span class="rail-tooltip">Đổi Sáng / Tối</span>
                             </button>
-                            <a href="http://localhost:5023/swagger" target="_blank" class="navy-rail-btn">
+                            <a href="@swaggerUrl" target="_blank" rel="noopener noreferrer" class="navy-rail-btn">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
                                 <span class="rail-tooltip">Swagger REST API</span>
                             </a>
@@ -191,10 +193,10 @@
             <h3 style="margin-top:0; font-size:20px; font-family:var(--font-serif);">Điều hướng nhanh 8 phân hệ Vertix Club</h3>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px;">
                 <a asp-action="Index" class="btn-outline-sm">📊 1. Tổng quan Dashboard</a>
-                <a asp-action="Members" class="btn-outline-sm">👥 2. Quản lý 20 Hội viên</a>
+                <a asp-action="Members" class="btn-outline-sm">👥 2. Quản lý Hội viên</a>
                 <a asp-action="Activity" class="btn-outline-sm">💬 3. Check-in &amp; ChatBoxAI</a>
-                <a asp-action="Packages" class="btn-outline-sm">💳 4. 8 Gói tập CLB</a>
-                <a asp-action="Trainers" class="btn-outline-sm">🏋️ 5. 6 HLV &amp; 12 Lịch tập</a>
+                <a asp-action="Packages" class="btn-outline-sm">💳 4. Gói tập &amp; Dịch vụ</a>
+                <a asp-action="Trainers" class="btn-outline-sm">🏋️ 5. HLV &amp; Lịch tập</a>
                 <a asp-action="Invoices" class="btn-outline-sm">🧾 6. Hóa đơn &amp; Doanh thu</a>
                 <a asp-action="Analytics" class="btn-outline-sm">🤖 7. Dự báo ML.NET</a>
                 <a asp-action="Program" class="btn-outline-sm">🏆 8. Rewards &amp; Đổi điểm</a>
