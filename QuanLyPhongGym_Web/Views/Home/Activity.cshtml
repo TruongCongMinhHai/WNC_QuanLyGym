@@ -56,23 +56,38 @@
     <!-- Left: Quick Check-in + ChatBoxAI -->
     <div style="display:flex; flex-direction:column; gap:18px;">
         <div class="stats-card motion-card">
-            <div class="card-title-lg" style="margin-bottom:12px;">Check-in nhanh tại quầy (+50 pts)</div>
-            <form asp-action="CheckInMember" method="post" style="display:flex; gap:10px; flex-wrap:wrap;">
-                <input type="hidden" name="returnAction" value="Activity" />
-                <select name="maHv" class="form-input" style="flex:1.2; min-width:190px;">
-                    @foreach (var hv in Model.HoiViens)
+            <div class="card-title-lg" style="margin-bottom:12px;">@(isMember ? "Tự Check-in QR hôm nay (+50 pts)" : "Check-in nhanh tại quầy (+50 pts)")</div>
+            @if (Model.HoiViens.Count == 0)
+            {
+                <div style="font-size:14px; color:var(--text-sub);">Chưa có hội viên phù hợp để thực hiện check-in.</div>
+            }
+            else
+            {
+                <form asp-action="CheckInMember" method="post" style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <input type="hidden" name="returnAction" value="Activity" />
+                    @if (isMember)
                     {
-                        <option value="@hv.MaHv">@hv.HoTen (@hv.MaThe)</option>
+                        var me = Model.HoiViens[0];
+                        <input type="hidden" name="maHv" value="@me.MaHv" />
                     }
-                </select>
-                <select name="khuVuc" class="form-input" style="flex:1; min-width:170px;">
-                    <option>Khu Tạ &amp; Máy Tầng 1</option>
-                    <option value="Phòng PT Cá Nhân">Phòng HLV Cá Nhân</option>
-                    <option>Cardio &amp; Yoga Studio</option>
-                    <option>Sàn Boxing Zone</option>
-                </select>
-                <button type="submit" class="btn-primary-orange">✓ Check-in</button>
-            </form>
+                    else
+                    {
+                        <select name="maHv" class="form-input" style="flex:1.2; min-width:190px;">
+                            @foreach (var hv in Model.HoiViens)
+                            {
+                                <option value="@hv.MaHv">@hv.HoTen (@hv.MaThe)</option>
+                            }
+                        </select>
+                    }
+                    <select name="khuVuc" class="form-input" style="flex:1; min-width:170px;">
+                        <option>Khu Tạ &amp; Máy Tầng 1</option>
+                        <option value="Phòng PT Cá Nhân">Phòng HLV Cá Nhân</option>
+                        <option>Cardio &amp; Yoga Studio</option>
+                        <option>Sàn Boxing Zone</option>
+                    </select>
+                    <button type="submit" class="btn-primary-orange">✓ Check-in</button>
+                </form>
+            }
         </div>
 
         <div class="stats-card motion-card ai-chat-panel" style="height:540px;">
@@ -152,16 +167,17 @@
             <div class="compact-feed-grid">
                 @foreach (var c in Model.CheckIns.Take(6))
                 {
+                    var displayZone = c.KhuVuc.Equals("Phòng PT Cá Nhân", StringComparison.OrdinalIgnoreCase) ? "Phòng HLV Cá Nhân" : c.KhuVuc;
                     var zonePhoto = c.KhuVuc.Contains("Yoga", StringComparison.OrdinalIgnoreCase) ? "zone_yoga.jpg"
                         : c.KhuVuc.Contains("Boxing", StringComparison.OrdinalIgnoreCase) ? "zone_boxing.jpg"
                         : c.KhuVuc.Contains("PT", StringComparison.OrdinalIgnoreCase) ? "pkg_vip.jpg"
                         : "gym_hero_luxury.jpg";
                     <div class="compact-feed-item">
                         <div class="compact-feed-left">
-                            <img src="~/images/@zonePhoto" alt="@c.KhuVuc" class="compact-feed-avatar" />
+                            <img src="~/images/@zonePhoto" alt="@displayZone" class="compact-feed-avatar" />
                             <div style="min-width:0;">
                                 <div class="compact-feed-title">@c.TenHoiVien</div>
-                                <div class="compact-feed-sub">@c.KhuVuc • @c.ThoiGian.ToString("dd/MM HH:mm")</div>
+                                <div class="compact-feed-sub">@displayZone • @c.ThoiGian.ToString("dd/MM HH:mm")</div>
                             </div>
                         </div>
                         <span class="badge-pill badge-gold">@c.HangThanhVien</span>
@@ -173,7 +189,7 @@
         <div class="stats-card motion-card">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
                 <div class="card-title-lg">Lịch HLV &amp; GroupX hôm nay</div>
-                <a asp-action="Trainers" class="btn-outline-sm">Quản lý lịch →</a>
+                <a asp-action="Trainers" class="btn-outline-sm">@(isMember ? "Xem lịch tập →" : "Quản lý lịch →")</a>
             </div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
                 @for (int i = 0; i < Math.Min(4, Model.LichTap.Count); i++)

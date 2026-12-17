@@ -37,6 +37,13 @@ public class AuthController : ControllerBase
             return BadRequest("Vui lòng nhập đầy đủ họ tên, SĐT, tên đăng nhập và mật khẩu.");
         }
 
+        if (req.TenDangNhap.Trim().Length < 3 || req.TenDangNhap.Trim().Contains(' '))
+            return BadRequest("Tên đăng nhập phải từ 3 ký tự trở lên và không chứa khoảng trắng.");
+
+        var digits = new string(req.Sdt.Where(char.IsDigit).ToArray());
+        if (digits.Length < 9 || digits.Length > 11)
+            return BadRequest("Số điện thoại không hợp lệ (cần 9–11 chữ số).");
+
         if (req.MatKhau.Trim().Length < 6)
             return BadRequest("Mật khẩu phải có ít nhất 6 ký tự.");
 

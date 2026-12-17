@@ -6,7 +6,6 @@
     decimal totalRev = Model.HoaDons.Sum(h => h.SoTien);
     var curYm = DateTime.Now.ToString("yyyy-MM");
     decimal thisMonthRev = Model.HoaDons.Where(h => h.ThangNam == curYm).Sum(h => h.SoTien);
-    if (thisMonthRev == 0) thisMonthRev = Model.HoaDons.Take(6).Sum(h => h.SoTien);
     decimal avgInvoice = Model.HoaDons.Count > 0 ? totalRev / Model.HoaDons.Count : 0;
 
     var methodGroups = Model.HoaDons
@@ -211,7 +210,10 @@
 
         <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
             <button type="button" class="btn-outline-sm" onclick="closeModal('modalInvoiceDetail')">Đóng</button>
-            <a id="invDetailMemberLink" href="/Home/Members" class="btn-primary-orange" style="text-decoration:none;">Mở hồ sơ Hội viên →</a>
+            @if (isAdmin)
+            {
+                <a id="invDetailMemberLink" href="/Home/Members" class="btn-primary-orange" style="text-decoration:none;">Mở hồ sơ Hội viên →</a>
+            }
         </div>
     </div>
 </div>

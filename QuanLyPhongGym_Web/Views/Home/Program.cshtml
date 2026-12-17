@@ -174,13 +174,14 @@
         </div>
         <form asp-action="RedeemPoints" method="post" style="display:flex; flex-direction:column; gap:12px;">
             <input type="hidden" name="maHv" value="@hv.MaHv" />
+            <div style="font-size:13.5px; color:var(--text-sub);">Số điểm hiện có của <strong>@hv.HoTen</strong>: <strong style="color:var(--accent-orange);">@hv.DiemTichLuy.ToString("N0") pts</strong></div>
             <label style="font-size:14px; font-weight:700;">Phần quà / Dịch vụ</label>
             <input name="tieuDe" class="form-input" value="Đổi gói nước Whey &amp; Khăn VIP" required />
             <label style="font-size:14px; font-weight:700;">Số điểm cần đổi</label>
-            <input name="soDiem" type="number" class="form-input" value="500" min="100" required />
+            <input name="soDiem" type="number" class="form-input" value="@Math.Min(500, Math.Max(100, hv.DiemTichLuy))" min="100" max="@Math.Max(100, hv.DiemTichLuy)" required />
             <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:8px;">
                 <button type="button" class="btn-outline-sm" onclick="closeModal('modalRedeem')">Hủy</button>
-                <button type="submit" class="btn-primary-orange">Xác nhận đổi điểm</button>
+                <button type="submit" class="btn-primary-orange" disabled="@(hv.DiemTichLuy < 100)">@(hv.DiemTichLuy < 100 ? "Chưa đủ 100 điểm" : "Xác nhận đổi điểm")</button>
             </div>
         </form>
     </div>

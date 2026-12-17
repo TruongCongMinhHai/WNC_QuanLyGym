@@ -88,8 +88,26 @@ public class GymApiClient
     public async Task<bool> DeleteHoiVienAsync(int id)
         => (await _http.DeleteAsync($"api/HoiVien/{id}")).IsSuccessStatusCode;
 
-    public async Task<bool> CheckInAsync(int maHv, string khuVuc)
-        => (await _http.PostAsync($"api/HoiVien/{maHv}/checkin?khuVuc={Uri.EscapeDataString(khuVuc)}", null)).IsSuccessStatusCode;
+    public async Task<(bool Ok, string Message)> CheckInAsync(int maHv, string khuVuc)
+    {
+        var resp = await _http.PostAsync($"api/HoiVien/{maHv}/checkin?khuVuc={Uri.EscapeDataString(khuVuc)}", null);
+        var raw = await resp.Content.ReadAsStringAsync();
+        string msg = resp.IsSuccessStatusCode ? "Check-in thành công (+50 điểm Loyalty)!" : "Check-in thất bại.";
+        if (!string.IsNullOrWhiteSpace(raw))
+        {
+            try
+            {
+                var body = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(raw);
+                if (body != null && body.TryGetValue("message", out var val) && !string.IsNullOrWhiteSpace(val?.ToString()))
+                    msg = val.ToString()!;
+            }
+            catch
+            {
+                msg = raw.Trim('"');
+            }
+        }
+        return (resp.IsSuccessStatusCode, msg);
+    }
 
     public async Task<bool> DangKyGiaHanAsync(int maHv, int maGoi, string phuongThuc)
         => (await _http.PostAsJsonAsync("api/GoiTap/dangky", new { maHv, maGoi, phuongThuc })).IsSuccessStatusCode;

@@ -71,8 +71,10 @@ public class HoiVienController : ControllerBase
     [HttpPost("{id:int}/checkin")]
     public async Task<IActionResult> CheckIn(int id, [FromQuery] string khuVuc = "Khu Tạ & Máy Tầng 1")
     {
-        var ok = await _db.CheckInAsync(id, khuVuc);
-        return ok ? Ok(new { message = "Check-in thành công (+50 điểm)!" }) : NotFound("Không tìm thấy hội viên.");
+        var (ok, message) = await _db.CheckInAsync(id, khuVuc);
+        if (!ok)
+            return message.Contains("Không tìm thấy") ? NotFound(new { message }) : BadRequest(new { message });
+        return Ok(new { message });
     }
 
     [HttpPost("doidiem")]

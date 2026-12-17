@@ -338,7 +338,7 @@ function openScheduleDetailFromCard(el) {
         if (badge) {
             const st = s.trangThai || "Đã đặt lịch";
             badge.textContent = st;
-            badge.className = "badge-pill " + (st === "Đang diễn ra" ? "badge-ok" : st === "Sắp diễn ra" ? "badge-gold" : "badge-navy");
+            badge.className = "badge-pill " + (st === "Đang diễn ra" || st === "Hoàn thành" ? "badge-ok" : st === "Đã hủy" ? "badge-danger" : st === "Sắp diễn ra" ? "badge-gold" : "badge-navy");
         }
 
         const memberBtn = document.getElementById("schedDetailMemberBtn");

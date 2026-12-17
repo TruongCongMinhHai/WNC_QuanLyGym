@@ -750,6 +750,8 @@ public class GymDbHelper
         var list = new List<HoiVien>();
         foreach (DataRow r in dt.Rows)
         {
+            var ngayHetHan = r["NGAY_HET_HAN"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(r["NGAY_HET_HAN"]);
+            var dbTrangThai = r["TRANGTHAI"]?.ToString() ?? "Hoạt động";
             list.Add(new HoiVien
             {
                 MaHv = Convert.ToInt32(r["MAHV"]),
@@ -757,7 +759,7 @@ public class GymDbHelper
                 Sdt = r["SDT"].ToString() ?? "",
                 Email = r["EMAIL"]?.ToString() ?? "",
                 GioiTinh = r["GIOITINH"]?.ToString() ?? "Nam",
-                NgayHetHan = r["NGAY_HET_HAN"] == DBNull.Value ? null : Convert.ToDateTime(r["NGAY_HET_HAN"]),
+                NgayHetHan = ngayHetHan,
                 MaGoiHienTai = r["MAGOI_HIEN_TAI"] == DBNull.Value ? null : Convert.ToInt32(r["MAGOI_HIEN_TAI"]),
                 TenGoi = r["TENGOI"]?.ToString(),
                 MaHlv = r["MAHLV"] == DBNull.Value ? null : Convert.ToInt32(r["MAHLV"]),
@@ -766,7 +768,7 @@ public class GymDbHelper
                 HangThanhVien = r["HANG_THANH_VIEN"]?.ToString() ?? "Silver",
                 MaThe = r["MA_THE"]?.ToString() ?? "",
                 ThamNienThang = Convert.ToInt32(r["THAM_NIEN_THANG"]),
-                TrangThai = r["TRANGTHAI"]?.ToString() ?? "Hoạt động",
+                TrangThai = ComputeMemberStatus(ngayHetHan, dbTrangThai),
                 SoBuoi30Ngay = Convert.ToInt32(r["SO_BUOI_30"]),
                 SoNgayChuaTap = Math.Max(0, Convert.ToInt32(r["NGAY_CHUA_TAP"]))
             });
@@ -790,6 +792,8 @@ public class GymDbHelper
         if (dt.Rows.Count == 0) return null;
 
         var r = dt.Rows[0];
+        var ngayHetHan = r["NGAY_HET_HAN"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(r["NGAY_HET_HAN"]);
+        var dbTrangThai = r["TRANGTHAI"]?.ToString() ?? "Hoạt động";
         return new HoiVien
         {
             MaHv = Convert.ToInt32(r["MAHV"]),
@@ -797,7 +801,7 @@ public class GymDbHelper
             Sdt = r["SDT"].ToString() ?? "",
             Email = r["EMAIL"]?.ToString() ?? "",
             GioiTinh = r["GIOITINH"]?.ToString() ?? "Nam",
-            NgayHetHan = r["NGAY_HET_HAN"] == DBNull.Value ? null : Convert.ToDateTime(r["NGAY_HET_HAN"]),
+            NgayHetHan = ngayHetHan,
             MaGoiHienTai = r["MAGOI_HIEN_TAI"] == DBNull.Value ? null : Convert.ToInt32(r["MAGOI_HIEN_TAI"]),
             TenGoi = r["TENGOI"]?.ToString(),
             MaHlv = r["MAHLV"] == DBNull.Value ? null : Convert.ToInt32(r["MAHLV"]),
@@ -806,10 +810,19 @@ public class GymDbHelper
             HangThanhVien = r["HANG_THANH_VIEN"]?.ToString() ?? "Silver",
             MaThe = r["MA_THE"]?.ToString() ?? "",
             ThamNienThang = Convert.ToInt32(r["THAM_NIEN_THANG"]),
-            TrangThai = r["TRANGTHAI"]?.ToString() ?? "Hoạt động",
+            TrangThai = ComputeMemberStatus(ngayHetHan, dbTrangThai),
             SoBuoi30Ngay = Convert.ToInt32(r["SO_BUOI_30"]),
             SoNgayChuaTap = Math.Max(0, Convert.ToInt32(r["NGAY_CHUA_TAP"]))
         };
+    }
+
+    private static string ComputeMemberStatus(DateTime? ngayHetHan, string fallbackStatus)
+    {
+        if (!ngayHetHan.HasValue) return fallbackStatus;
+        var daysLeft = (ngayHetHan.Value.Date - DateTime.Today).TotalDays;
+        if (daysLeft < 0) return "Hết hạn";
+        if (daysLeft <= 10) return "Sắp hết hạn";
+        return "Hoạt động";
     }
 
     public async Task<int> InsertHoiVienAsync(HoiVien hv)
@@ -895,7 +908,7 @@ public class GymDbHelper
         }
     }
 
-    public async Task<bool> CheckInAsync(int maHv, string khuVuc, string ghiChu = "Check-in tại quầy")
+    public async Task<(bool Ok, string Message)> CheckInAsync(int maHv, string khuVuc, string ghiChu = "Check-in tại quầy")
     {
         await EnsureReadyAsync();
         using var conn = GetConnection();
@@ -903,11 +916,31 @@ public class GymDbHelper
         using var tx = conn.BeginTransaction();
         try
         {
-            var exists = Convert.ToInt32(await ExecuteScalarTxAsync(conn, tx, "SELECT COUNT(*) FROM dbo.tbHOIVIEN WHERE MAHV=@id", new SqlParameter("@id", maHv)));
-            if (exists == 0)
+            using var checkCmd = new SqlCommand("SELECT NGAY_HET_HAN, TRANGTHAI FROM dbo.tbHOIVIEN WHERE MAHV=@id", conn, tx);
+            checkCmd.Parameters.Add(new SqlParameter("@id", maHv));
+            DateTime? ngayHetHan = null;
+            string dbStatus = "Hoạt động";
+            bool found = false;
+            using (var reader = await checkCmd.ExecuteReaderAsync())
+            {
+                if (await reader.ReadAsync())
+                {
+                    found = true;
+                    if (!reader.IsDBNull(0)) ngayHetHan = reader.GetDateTime(0);
+                    if (!reader.IsDBNull(1)) dbStatus = reader.GetString(1);
+                }
+            }
+
+            if (!found)
             {
                 await tx.RollbackAsync();
-                return false;
+                return (false, "Không tìm thấy hội viên.");
+            }
+
+            if (ComputeMemberStatus(ngayHetHan, dbStatus) == "Hết hạn")
+            {
+                await tx.RollbackAsync();
+                return (false, "Gói tập của hội viên đã hết hạn! Vui lòng gia hạn trước khi check-in.");
             }
 
             var newId = Convert.ToInt32(await ExecuteScalarTxAsync(conn, tx, "SELECT ISNULL(MAX(MACHECKIN), 0) + 1 FROM dbo.tbCHECKIN"));
@@ -929,7 +962,7 @@ public class GymDbHelper
                 new SqlParameter("@ngay", DateTime.Now.ToString("dd/MM/yyyy HH:mm")));
 
             await tx.CommitAsync();
-            return true;
+            return (true, "Check-in thành công (+50 điểm Loyalty)!");
         }
         catch
         {

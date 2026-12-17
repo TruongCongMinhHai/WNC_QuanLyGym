@@ -177,7 +177,8 @@ public class HomeController : Controller
         return View(vm);
     }
 
-    // 4. GÓI TẬP & DỊCH VỤ (Packages)
+    // 4. GÓI TẬP & DỊCH VỤ (Packages — Admin & Member)
+    [Authorize(Roles = "Admin,Member")]
     [HttpGet]
     public async Task<IActionResult> Packages()
     {
@@ -379,9 +380,9 @@ public class HomeController : Controller
         var safeAction = SanitizeReturnAction(returnAction, IsMember ? nameof(Activity) : nameof(Members));
         try
         {
-            var ok = await _api.CheckInAsync(maHv, khuVuc);
+            var (ok, msg) = await _api.CheckInAsync(maHv, khuVuc);
             TempData["ToastOk"] = ok;
-            TempData["ToastMsg"] = ok ? "Check-in thành công (+50 điểm Loyalty)!" : "Check-in thất bại.";
+            TempData["ToastMsg"] = msg;
         }
         catch (Exception ex)
         {
@@ -525,6 +526,17 @@ public class HomeController : Controller
     {
         try
         {
+            if (IsTrainer && CurrentMaHlv.HasValue)
+            {
+                var schedules = await _api.GetLichTapAsync();
+                if (!schedules.Any(s => s.MaLich == maLich && s.MaHlv == CurrentMaHlv.Value))
+                {
+                    TempData["ToastOk"] = false;
+                    TempData["ToastMsg"] = "Bạn chỉ có thể cập nhật trạng thái các buổi tập do mình phụ trách.";
+                    return RedirectToAction(nameof(Trainers));
+                }
+            }
+
             var (ok, msg) = await _api.UpdateLichTapStatusAsync(maLich, trangThai);
             TempData["ToastOk"] = ok;
             TempData["ToastMsg"] = msg;
@@ -544,6 +556,17 @@ public class HomeController : Controller
     {
         try
         {
+            if (IsTrainer && CurrentMaHlv.HasValue)
+            {
+                var schedules = await _api.GetLichTapAsync();
+                if (!schedules.Any(s => s.MaLich == id && s.MaHlv == CurrentMaHlv.Value))
+                {
+                    TempData["ToastOk"] = false;
+                    TempData["ToastMsg"] = "Bạn chỉ có thể hủy các buổi tập do mình phụ trách.";
+                    return RedirectToAction(nameof(Trainers));
+                }
+            }
+
             var (ok, msg) = await _api.DeleteLichTapAsync(id);
             TempData["ToastOk"] = ok;
             TempData["ToastMsg"] = msg;
