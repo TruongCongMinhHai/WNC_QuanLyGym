@@ -97,17 +97,48 @@ public class GymApiClient
     public async Task<(bool Ok, string Message)> DoiDiemAsync(int maHv, int soDiem, string tieuDe)
     {
         var resp = await _http.PostAsJsonAsync("api/HoiVien/doidiem", new { maHv, soDiem, tieuDe });
-        var body = await resp.Content.ReadFromJsonAsync<Dictionary<string, object>>();
-        var msg = body != null && body.TryGetValue("message", out var val) ? val?.ToString() ?? "" : "Hoàn tất.";
+        var raw = await resp.Content.ReadAsStringAsync();
+        string msg = resp.IsSuccessStatusCode ? "Đổi điểm thành công!" : $"Đổi điểm thất bại (HTTP {(int)resp.StatusCode}).";
+        if (!string.IsNullOrWhiteSpace(raw))
+        {
+            try
+            {
+                var body = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(raw);
+                if (body != null && body.TryGetValue("message", out var val) && !string.IsNullOrWhiteSpace(val?.ToString()))
+                    msg = val.ToString()!;
+            }
+            catch
+            {
+                msg = raw.Trim('"');
+            }
+        }
         return (resp.IsSuccessStatusCode, msg);
     }
 
-    public async Task<bool> SaveGoiTapAsync(GoiTapVm g)
-        => (await _http.PostAsJsonAsync("api/GoiTap", g)).IsSuccessStatusCode;
+    public async Task<(bool Ok, string Message)> SaveGoiTapAsync(GoiTapVm g)
+    {
+        var resp = await _http.PostAsJsonAsync("api/GoiTap", g);
+        if (resp.IsSuccessStatusCode)
+            return (true, g.MaGoi > 0 ? "Đã cập nhật gói tập!" : "Đã thêm gói tập mới vào SQL Server!");
+        var err = (await resp.Content.ReadAsStringAsync()).Trim('"');
+        return (false, string.IsNullOrWhiteSpace(err) ? "Thông tin gói tập không hợp lệ." : err);
+    }
 
-    public async Task<bool> CreateLichTapAsync(LichTapVm item)
-        => (await _http.PostAsJsonAsync("api/Dashboard/lichtap", item)).IsSuccessStatusCode;
+    public async Task<(bool Ok, string Message)> CreateLichTapAsync(LichTapVm item)
+    {
+        var resp = await _http.PostAsJsonAsync("api/Dashboard/lichtap", item);
+        if (resp.IsSuccessStatusCode)
+            return (true, "Đã đặt lịch tập PT / Lớp mới!");
+        var err = (await resp.Content.ReadAsStringAsync()).Trim('"');
+        return (false, string.IsNullOrWhiteSpace(err) ? "Vui lòng nhập đầy đủ thông tin lịch tập." : err);
+    }
 
-    public async Task<bool> CreateHoaDonAsync(HoaDonVm hd)
-        => (await _http.PostAsJsonAsync("api/Dashboard/hoadon", hd)).IsSuccessStatusCode;
+    public async Task<(bool Ok, string Message)> CreateHoaDonAsync(HoaDonVm hd)
+    {
+        var resp = await _http.PostAsJsonAsync("api/Dashboard/hoadon", hd);
+        if (resp.IsSuccessStatusCode)
+            return (true, "Đã lập hóa đơn mới!");
+        var err = (await resp.Content.ReadAsStringAsync()).Trim('"');
+        return (false, string.IsNullOrWhiteSpace(err) ? "Thông tin hóa đơn không hợp lệ." : err);
+    }
 }
