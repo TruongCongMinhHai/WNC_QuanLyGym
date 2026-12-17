@@ -183,7 +183,7 @@ IF NOT EXISTS (SELECT 1 FROM dbo.tbHOIVIEN)
 BEGIN
     INSERT INTO dbo.tbHOIVIEN (MAHV, HOTEN, SDT, EMAIL, GIOITINH, NGAY_HET_HAN, MAGOI_HIEN_TAI, MAHLV, DIEM_TICH_LUY, HANG_THANH_VIEN, MA_THE, THAM_NIEN_THANG, TRANGTHAI) VALUES
     (1, N'Hoàng Đình Vĩnh Quang', N'0905312231', N'quanghdv@ute.udn.vn', N'Nam', '2027-04-03', 1, 1, 980, N'Gold', N'VTX-8842-GOLD', 14, N'Hoạt động'),
-    (2, N'Trần Minh Khoa', N'0905112233', N'khoatm@gmail.com', N'Nam', '2026-12-14', 1, NULL, 1850, N'Silver', N'VTX-4012-SLV', 2, N'Sắp hết hạn'),
+    (2, N'Lê Văn Hải', N'0905112233', N'levanhai@ute.udn.vn', N'Nam', '2026-12-14', 1, NULL, 1850, N'Silver', N'VTX-4012-SLV', 2, N'Sắp hết hạn'),
     (3, N'Nguyễn Ngọc Hân', N'0914223344', N'hannn@gmail.com', N'Nữ', '2027-01-20', 3, 2, 16200, N'Platinum', N'VTX-9910-PLT', 18, N'Hoạt động'),
     (4, N'Phạm Gia Huy', N'0935445566', N'huygp@gmail.com', N'Nam', '2026-12-12', 1, NULL, 640, N'Silver', N'VTX-2190-SLV', 1, N'Sắp hết hạn'),
     (5, N'Đặng Thu Trang', N'0905778899', N'trangdt@gmail.com', N'Nữ', '2027-04-08', 3, 2, 9400, N'Gold', N'VTX-6621-GLD', 9, N'Hoạt động'),

@@ -433,7 +433,7 @@ public class GymDbHelper
         const string seedMembers = @"
             INSERT INTO dbo.tbHOIVIEN (MAHV, HOTEN, SDT, EMAIL, GIOITINH, NGAY_HET_HAN, MAGOI_HIEN_TAI, MAHLV, DIEM_TICH_LUY, HANG_THANH_VIEN, MA_THE, THAM_NIEN_THANG, TRANGTHAI) VALUES
             (1, N'Hoàng Đình Vĩnh Quang', '0905312231', 'quanghdv@ute.udn.vn', N'Nam', DATEADD(DAY, 85, GETDATE()), 4, 1, 12480, N'Gold', 'VTX-8842-GOLD', 14, N'Hoạt động'),
-            (2, N'Trần Minh Khoa', '0905112233', 'khoatm@gmail.com', N'Nam', DATEADD(DAY, 5, GETDATE()), 1, NULL, 1850, N'Silver', 'VTX-4012-SLV', 2, N'Sắp hết hạn'),
+            (2, N'Lê Văn Hải', '0905112233', 'levanhai@ute.udn.vn', N'Nam', DATEADD(DAY, 5, GETDATE()), 1, NULL, 1850, N'Silver', 'VTX-4012-SLV', 2, N'Sắp hết hạn'),
             (3, N'Nguyễn Ngọc Hân', '0914223344', 'hannn@gmail.com', N'Nữ', DATEADD(DAY, 42, GETDATE()), 3, 2, 16200, N'Platinum', 'VTX-9910-PLT', 18, N'Hoạt động'),
             (4, N'Phạm Gia Huy', '0935445566', 'huygp@gmail.com', N'Nam', DATEADD(DAY, 3, GETDATE()), 1, NULL, 640, N'Silver', 'VTX-2190-SLV', 1, N'Sắp hết hạn'),
             (5, N'Đặng Thu Trang', '0905778899', 'trangdt@gmail.com', N'Nữ', DATEADD(DAY, 120, GETDATE()), 3, 2, 9400, N'Gold', 'VTX-6621-GLD', 9, N'Hoạt động'),
@@ -1160,6 +1160,7 @@ public class GymDbHelper
         await ExecuteNonQueryRawAsync(@"
             UPDATE dbo.tbHLV SET HOTEN = N'Trương Công Minh Hải' WHERE MAHLV = 1 AND HOTEN = N'Nguyễn Quốc Bảo';
             UPDATE dbo.tbHOIVIEN SET HOTEN = N'Hoàng Đình Vĩnh Quang', EMAIL = N'quanghdv@ute.udn.vn' WHERE MAHV = 1 AND HOTEN = N'Lê Văn Hải';
+            UPDATE dbo.tbHOIVIEN SET HOTEN = N'Lê Văn Hải', EMAIL = N'levanhai@ute.udn.vn' WHERE MAHV = 2 AND HOTEN = N'Trần Minh Khoa';
             UPDATE dbo.tbTAIKHOAN SET TENDANGNHAP = N'hlv_hai', HOTEN = N'Trương Công Minh Hải' WHERE MATK = 2 AND TENDANGNHAP = N'hlv_bao';
             UPDATE dbo.tbTAIKHOAN SET TENDANGNHAP = N'vinhquang', HOTEN = N'Hoàng Đình Vĩnh Quang' WHERE MATK = 3 AND TENDANGNHAP = N'levanhai';
         ");

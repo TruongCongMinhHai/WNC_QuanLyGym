@@ -297,7 +297,7 @@ public class HomeController : Controller
     [HttpGet]
     public async Task<IActionResult> Program(int hvId = 1)
     {
-        var vm = new ProgramPageVm { ActiveTab = "Program", PageTitle = "Rewards Program & Đổi điểm", IsDarkTheme = true };
+        var vm = new ProgramPageVm { ActiveTab = "Program", PageTitle = "Rewards Program & Đổi điểm", IsDarkTheme = false };
         try
         {
             var allMembers = await _api.GetHoiViensAsync();
