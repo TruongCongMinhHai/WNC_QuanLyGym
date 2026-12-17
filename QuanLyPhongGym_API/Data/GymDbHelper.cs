@@ -424,7 +424,7 @@ public class GymDbHelper
             (5, N'Gói Student Pass 1 Tháng', 30, 390000, 0, 200, N'Ưu đãi sinh viên khung giờ 05:30 - 16:00 hàng ngày.');
 
             INSERT INTO dbo.tbHLV (MAHLV, HOTEN, CHUYENMON, SDT, KINHNGHIEM_NAM, TRANGTHAI) VALUES
-            (1, N'Nguyễn Quốc Bảo', N'Hypertrophy & Tăng cơ', '0905123456', 6, N'Đang làm việc'),
+            (1, N'Trương Công Minh Hải', N'Hypertrophy & Tăng cơ', '0905123456', 6, N'Đang làm việc'),
             (2, N'Trần Thảo Vy', N'Giảm mỡ & Yoga Pilates', '0905222333', 5, N'Đang làm việc'),
             (3, N'Phạm Hoàng Minh', N'Boxing & Cardio HIIT', '0914888999', 4, N'Đang làm việc'),
             (4, N'Lê Tuấn Kiệt', N'Phục hồi chức năng & Core', '0935666777', 7, N'Đang làm việc');";
@@ -432,7 +432,7 @@ public class GymDbHelper
 
         const string seedMembers = @"
             INSERT INTO dbo.tbHOIVIEN (MAHV, HOTEN, SDT, EMAIL, GIOITINH, NGAY_HET_HAN, MAGOI_HIEN_TAI, MAHLV, DIEM_TICH_LUY, HANG_THANH_VIEN, MA_THE, THAM_NIEN_THANG, TRANGTHAI) VALUES
-            (1, N'Lê Văn Hải', '0905312231', 'levanhai@ute.udn.vn', N'Nam', DATEADD(DAY, 85, GETDATE()), 4, 1, 12480, N'Gold', 'VTX-8842-GOLD', 14, N'Hoạt động'),
+            (1, N'Hoàng Đình Vĩnh Quang', '0905312231', 'quanghdv@ute.udn.vn', N'Nam', DATEADD(DAY, 85, GETDATE()), 4, 1, 12480, N'Gold', 'VTX-8842-GOLD', 14, N'Hoạt động'),
             (2, N'Trần Minh Khoa', '0905112233', 'khoatm@gmail.com', N'Nam', DATEADD(DAY, 5, GETDATE()), 1, NULL, 1850, N'Silver', 'VTX-4012-SLV', 2, N'Sắp hết hạn'),
             (3, N'Nguyễn Ngọc Hân', '0914223344', 'hannn@gmail.com', N'Nữ', DATEADD(DAY, 42, GETDATE()), 3, 2, 16200, N'Platinum', 'VTX-9910-PLT', 18, N'Hoạt động'),
             (4, N'Phạm Gia Huy', '0935445566', 'huygp@gmail.com', N'Nam', DATEADD(DAY, 3, GETDATE()), 1, NULL, 640, N'Silver', 'VTX-2190-SLV', 1, N'Sắp hết hạn'),
@@ -1156,6 +1156,14 @@ public class GymDbHelper
 
     private async Task EnsureDefaultAccountsAsync()
     {
+        // Đồng bộ tên HLV (MAHLV=1) và Hội viên (MAHV=1) kể cả trên file .mdf đã tạo trước đó
+        await ExecuteNonQueryRawAsync(@"
+            UPDATE dbo.tbHLV SET HOTEN = N'Trương Công Minh Hải' WHERE MAHLV = 1 AND HOTEN = N'Nguyễn Quốc Bảo';
+            UPDATE dbo.tbHOIVIEN SET HOTEN = N'Hoàng Đình Vĩnh Quang', EMAIL = N'quanghdv@ute.udn.vn' WHERE MAHV = 1 AND HOTEN = N'Lê Văn Hải';
+            UPDATE dbo.tbTAIKHOAN SET TENDANGNHAP = N'hlv_hai', HOTEN = N'Trương Công Minh Hải' WHERE MATK = 2 AND TENDANGNHAP = N'hlv_bao';
+            UPDATE dbo.tbTAIKHOAN SET TENDANGNHAP = N'vinhquang', HOTEN = N'Hoàng Đình Vĩnh Quang' WHERE MATK = 3 AND TENDANGNHAP = N'levanhai';
+        ");
+
         var count = Convert.ToInt32(await ExecuteScalarRawAsync("SELECT COUNT(*) FROM dbo.tbTAIKHOAN"));
         if (count > 0) return;
 
@@ -1174,14 +1182,14 @@ public class GymDbHelper
         if (hasHlv1)
         {
             await ExecuteNonQueryRawAsync(
-                "INSERT INTO dbo.tbTAIKHOAN (MATK, TENDANGNHAP, MATKHAU_HASH, HOTEN, VAITRO, MAHV, MAHLV, TRANGTHAI) VALUES (2, N'hlv_bao', @h, N'Nguyễn Quốc Bảo', N'Trainer', NULL, 1, N'Hoạt động')",
+                "INSERT INTO dbo.tbTAIKHOAN (MATK, TENDANGNHAP, MATKHAU_HASH, HOTEN, VAITRO, MAHV, MAHLV, TRANGTHAI) VALUES (2, N'hlv_hai', @h, N'Trương Công Minh Hải', N'Trainer', NULL, 1, N'Hoạt động')",
                 new SqlParameter("@h", trainerHash));
         }
 
         if (hasHv1)
         {
             await ExecuteNonQueryRawAsync(
-                "INSERT INTO dbo.tbTAIKHOAN (MATK, TENDANGNHAP, MATKHAU_HASH, HOTEN, VAITRO, MAHV, MAHLV, TRANGTHAI) VALUES (3, N'levanhai', @h, N'Lê Văn Hải', N'Member', 1, NULL, N'Hoạt động')",
+                "INSERT INTO dbo.tbTAIKHOAN (MATK, TENDANGNHAP, MATKHAU_HASH, HOTEN, VAITRO, MAHV, MAHLV, TRANGTHAI) VALUES (3, N'vinhquang', @h, N'Hoàng Đình Vĩnh Quang', N'Member', 1, NULL, N'Hoạt động')",
                 new SqlParameter("@h", memberHash));
         }
     }

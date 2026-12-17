@@ -169,7 +169,7 @@ GO
 IF NOT EXISTS (SELECT 1 FROM dbo.tbHLV)
 BEGIN
     INSERT INTO dbo.tbHLV (MAHLV, HOTEN, CHUYENMON, SDT, KINHNGHIEM_NAM, TRANGTHAI) VALUES
-    (1, N'Nguyễn Quốc Bảo', N'Hypertrophy & Tăng cơ', N'0905123456', 6, N'Đang làm việc'),
+    (1, N'Trương Công Minh Hải', N'Hypertrophy & Tăng cơ', N'0905123456', 6, N'Đang làm việc'),
     (2, N'Trần Thảo Vy', N'Giảm mỡ & Yoga Pilates', N'0905222333', 5, N'Đang làm việc'),
     (3, N'Phạm Hoàng Minh', N'Boxing & Cardio HIIT', N'0914888999', 4, N'Đang làm việc'),
     (4, N'Lê Tuấn Kiệt', N'Phục hồi chức năng & Core', N'0935666777', 7, N'Đang làm việc'),
@@ -182,7 +182,7 @@ GO
 IF NOT EXISTS (SELECT 1 FROM dbo.tbHOIVIEN)
 BEGIN
     INSERT INTO dbo.tbHOIVIEN (MAHV, HOTEN, SDT, EMAIL, GIOITINH, NGAY_HET_HAN, MAGOI_HIEN_TAI, MAHLV, DIEM_TICH_LUY, HANG_THANH_VIEN, MA_THE, THAM_NIEN_THANG, TRANGTHAI) VALUES
-    (1, N'Lê Văn Hải', N'0905312231', N'levanhai@ute.udn.vn', N'Nam', '2027-04-03', 1, 1, 980, N'Gold', N'VTX-8842-GOLD', 14, N'Hoạt động'),
+    (1, N'Hoàng Đình Vĩnh Quang', N'0905312231', N'quanghdv@ute.udn.vn', N'Nam', '2027-04-03', 1, 1, 980, N'Gold', N'VTX-8842-GOLD', 14, N'Hoạt động'),
     (2, N'Trần Minh Khoa', N'0905112233', N'khoatm@gmail.com', N'Nam', '2026-12-14', 1, NULL, 1850, N'Silver', N'VTX-4012-SLV', 2, N'Sắp hết hạn'),
     (3, N'Nguyễn Ngọc Hân', N'0914223344', N'hannn@gmail.com', N'Nữ', '2027-01-20', 3, 2, 16200, N'Platinum', N'VTX-9910-PLT', 18, N'Hoạt động'),
     (4, N'Phạm Gia Huy', N'0935445566', N'huygp@gmail.com', N'Nam', '2026-12-12', 1, NULL, 640, N'Silver', N'VTX-2190-SLV', 1, N'Sắp hết hạn'),

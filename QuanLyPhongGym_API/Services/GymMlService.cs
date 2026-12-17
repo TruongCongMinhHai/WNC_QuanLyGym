@@ -233,6 +233,11 @@ public class GymMlService
             new() { Question = "cách nhận điểm rewards program ưu đãi", Intent = "REWARDS_POINTS" },
             new() { Question = "lịch tập tăng cơ giảm mỡ cho người mới", Intent = "WORKOUT_ADVICE" },
             new() { Question = "chế độ ăn và tập gym bao nhiêu buổi một tuần", Intent = "WORKOUT_ADVICE" },
+            new() { Question = "gợi ý giáo án tập luyện chuẩn cho học viên tăng cơ giảm mỡ", Intent = "WORKOUT_ADVICE" },
+            new() { Question = "danh sách học viên tôi đang phụ trách tình trạng chuyên cần", Intent = "TRAINER_CLIENTS" },
+            new() { Question = "học viên nào của tôi lâu chưa đi tập cần nhắc lịch", Intent = "TRAINER_CLIENTS" },
+            new() { Question = "thông tin thẻ hội viên hạn gói và điểm thưởng của tôi hiện tại", Intent = "MY_PROFILE" },
+            new() { Question = "tôi còn bao nhiêu ngày gói tập và bao nhiêu điểm tích lũy", Intent = "MY_PROFILE" },
             new() { Question = "xin chào bạn là ai có thể giúp gì cho tôi", Intent = "GENERAL" },
             new() { Question = "tổng quan tình hình phòng gym hiện tại hôm nay", Intent = "GENERAL" }
         };

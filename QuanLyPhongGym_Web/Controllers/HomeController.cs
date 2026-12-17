@@ -622,6 +622,10 @@ public class HomeController : Controller
     {
         try
         {
+            req.UserRole = CurrentRole;
+            req.UserName = User.Identity?.Name;
+            req.MaHv = CurrentMaHv;
+            req.MaHlv = CurrentMaHlv;
             var res = await _api.AskAiAsync(req);
             return Json(res);
         }

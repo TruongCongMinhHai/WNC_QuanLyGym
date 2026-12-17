@@ -13,7 +13,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Content Include="App_Data\**\*">
+    <Content Include="App_Data\**\*" Exclude="App_Data\*.mdf;App_Data\*.ldf">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
   </ItemGroup>

@@ -1,6 +1,10 @@
 @model QuanLyPhongGym_Web.Models.ActivityPageVm
 @{
     ViewData["Title"] = "Check-in & ChatBoxAI";
+    var isAdmin = User.IsInRole("Admin");
+    var isTrainer = User.IsInRole("Trainer");
+    var isMember = User.IsInRole("Member");
+    var displayName = User.Identity?.Name ?? "bạn";
     var zones = new[]
     {
         new { Name = "Khu Tạ & Máy Tầng 1", Keyword = "Khu Tạ", Img = "gym_hero_luxury.jpg", Desc = "Free Weight & Technogym" },
@@ -76,22 +80,58 @@
                 <div style="display:flex; align-items:center; gap:12px;">
                     <img src="~/images/pt_coach_2.jpg" alt="AI Coach" class="trainer-avatar" />
                     <div>
-                        <div class="card-title-lg">ChatBoxAI Vertix Club</div>
-                        <div style="font-size:13px; color:var(--text-sub);">Trợ lý dữ liệu hội viên, doanh thu &amp; lịch tập</div>
+                        <div class="card-title-lg">
+                            @(isTrainer ? "Trợ lý PT AI — Vertix Club" : isMember ? "Trợ lý Cá nhân AI — Vertix Club" : "ChatBoxAI Quản trị — Vertix Club")
+                        </div>
+                        <div style="font-size:13px; color:var(--text-sub);">
+                            @(isTrainer
+                                ? "Hỗ trợ lịch dạy, học viên phụ trách, cảnh báo chuyên cần & giáo án"
+                                : isMember
+                                    ? "Tra cứu thẻ tập, điểm thưởng, lịch tập & tư vấn dinh dưỡng cá nhân"
+                                    : "Phân tích nguy cơ bỏ tập ML.NET, dự báo doanh thu & vận hành CLB")
+                        </div>
                     </div>
                 </div>
             </div>
 
             <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
-                <button type="button" class="btn-outline-sm" onclick="sendAiChatMessage('Hội viên nào có nguy cơ nghỉ tập cao?')">⚠ Nguy cơ bỏ tập</button>
-                <button type="button" class="btn-outline-sm" onclick="sendAiChatMessage('Dự báo doanh thu tháng sau?')">📈 Dự báo doanh thu</button>
-                <button type="button" class="btn-outline-sm" onclick="sendAiChatMessage('Bảng giá các gói tập?')">💳 Bảng giá gói tập</button>
-                <button type="button" class="btn-outline-sm" onclick="sendAiChatMessage('Gợi ý lịch tập cho người mới')">💪 Tư vấn lịch tập</button>
+                @if (isTrainer)
+                {
+                    <button type="button" class="btn-outline-sm" onclick="sendAiChatMessage('Lịch dạy sắp tới của tôi gồm những buổi nào?')">📅 Lịch dạy của tôi</button>
+                    <button type="button" class="btn-outline-sm" onclick="sendAiChatMessage('Danh sách học viên tôi đang phụ trách và tình trạng chuyên cần?')">👥 Học viên phụ trách</button>
+                    <button type="button" class="btn-outline-sm" onclick="sendAiChatMessage('Học viên nào của tôi lâu chưa đi tập cần nhắc lịch?')">🚨 Nhắc lịch học viên</button>
+                    <button type="button" class="btn-outline-sm" onclick="sendAiChatMessage('Gợi ý giáo án tập luyện chuẩn cho học viên tăng cơ giảm mỡ')">💪 Gợi ý giáo án</button>
+                }
+                else if (isMember)
+                {
+                    <button type="button" class="btn-outline-sm" onclick="sendAiChatMessage('Thông tin thẻ hội viên, hạn gói và điểm thưởng của tôi hiện tại?')">🏅 Thẻ &amp; Điểm của tôi</button>
+                    <button type="button" class="btn-outline-sm" onclick="sendAiChatMessage('Lịch tập sắp tới của tôi là gì?')">📅 Lịch tập của tôi</button>
+                    <button type="button" class="btn-outline-sm" onclick="sendAiChatMessage('Bảng giá các gói tập và gói nào phù hợp để gia hạn?')">💳 Tư vấn gói tập</button>
+                    <button type="button" class="btn-outline-sm" onclick="sendAiChatMessage('Gợi ý lịch tập và chế độ dinh dưỡng cho người mới tăng cơ giảm mỡ')">💪 Lịch tập &amp; Dinh dưỡng</button>
+                }
+                else
+                {
+                    <button type="button" class="btn-outline-sm" onclick="sendAiChatMessage('Hội viên nào có nguy cơ nghỉ tập cao?')">⚠ Nguy cơ bỏ tập</button>
+                    <button type="button" class="btn-outline-sm" onclick="sendAiChatMessage('Dự báo doanh thu tháng sau?')">📈 Dự báo doanh thu</button>
+                    <button type="button" class="btn-outline-sm" onclick="sendAiChatMessage('Tổng quan tình hình phòng gym hôm nay?')">📊 Tổng quan vận hành</button>
+                    <button type="button" class="btn-outline-sm" onclick="sendAiChatMessage('Bảng giá các gói tập?')">💳 Bảng giá gói tập</button>
+                }
             </div>
 
             <div id="aiChatMessages" class="ai-chat-messages">
                 <div class="chat-bubble bot">
-                    Xin chào! Mình là <strong>ChatBoxAI Vertix Club</strong>. Bạn cần tra cứu nhanh hội viên, gói tập, doanh thu hay phân tích dự báo?
+                    @if (isTrainer)
+                    {
+                        <span>Xin chào HLV <strong>@displayName</strong>! Bạn cần xem nhanh lịch dạy, học viên đang phụ trách, cảnh báo chuyên cần hay gợi ý giáo án?</span>
+                    }
+                    else if (isMember)
+                    {
+                        <span>Xin chào <strong>@displayName</strong>! Mình có thể giúp bạn xem thẻ tập &amp; điểm thưởng, lịch tập sắp tới, tư vấn gói gia hạn hoặc gợi ý lịch tập cá nhân.</span>
+                    }
+                    else
+                    {
+                        <span>Xin chào <strong>Quản trị viên</strong>! Mình là <strong>ChatBoxAI Vertix Club</strong> — sẵn sàng phân tích hội viên rủi ro bỏ tập, dự báo doanh thu ML.NET và tổng quan CLB.</span>
+                    }
                 </div>
             </div>
 
