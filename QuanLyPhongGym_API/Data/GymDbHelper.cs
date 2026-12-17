@@ -269,6 +269,7 @@ public class GymDbHelper
                 await EnsureRichDemoDataAsync();
             }
             await EnsureDefaultAccountsAsync();
+            await EnsureRealisticRevenueAndCheckInsAsync();
             _isInitialized = true;
         }
         finally
@@ -397,19 +398,155 @@ public class GymDbHelper
             (11, 19, N'Đăng ký Gói VIP PT 6 Tháng', N'07/12/2026', 2500, 'EARN');
         ");
 
-        var hdCount = Convert.ToInt32(await ExecuteScalarRawAsync("SELECT COUNT(*) FROM dbo.tbHOADON"));
-        if (hdCount < 18)
+        await SeedRealistic6MonthInvoicesAsync();
+        await SeedHistoricalCheckInsAsync();
+    }
+
+    private async Task EnsureRealisticRevenueAndCheckInsAsync()
+    {
+        // Nếu DB cũ còn chứa các hóa đơn giả lập gộp 11M–20M/hóa đơn hoặc thiếu check-in các tháng cũ, tự chuẩn hóa lại 1 lần
+        var hasLegacyInflated = Convert.ToInt32(await ExecuteScalarRawAsync(
+            "SELECT COUNT(*) FROM dbo.tbHOADON WHERE (LOAI_GD LIKE N'Đăng ký gói thành viên tháng %' OR LOAI_GD LIKE N'Gia hạn gói PT & Tiện ích VIP') AND SO_TIEN >= 7000000"));
+        if (hasLegacyInflated > 0)
         {
-            var nextHd = Convert.ToInt32(await ExecuteScalarRawAsync("SELECT ISNULL(MAX(MAHD), 0) + 1 FROM dbo.tbHOADON"));
-            await ExecuteNonQueryRawAsync($@"
-                INSERT INTO dbo.tbHOADON (MAHD, MAHV, LOAI_GD, SO_TIEN, NGAY_TT, THANG_NAM, PHUONG_THUC) VALUES
-                ({nextHd}, 11, N'Đăng ký Gói CoupleFit Đôi 6 Tháng', 7600000, DATEADD(DAY, -5, GETDATE()), FORMAT(GETDATE(), 'yyyy-MM'), N'Chuyển khoản'),
-                ({nextHd + 1}, 12, N'Đăng ký Gói Recovery Yoga & Sauna', 1150000, DATEADD(DAY, -4, GETDATE()), FORMAT(GETDATE(), 'yyyy-MM'), N'Ví VNPay'),
-                ({nextHd + 2}, 14, N'Gia hạn Gói Platinum 12 Tháng', 6800000, DATEADD(DAY, -3, GETDATE()), FORMAT(GETDATE(), 'yyyy-MM'), N'Thẻ tín dụng'),
-                ({nextHd + 3}, 17, N'Đăng ký Gói Boxing & Muay Thai 3 Tháng', 2250000, DATEADD(DAY, -2, GETDATE()), FORMAT(GETDATE(), 'yyyy-MM'), N'Chuyển khoản'),
-                ({nextHd + 4}, 19, N'Đăng ký Gói VIP PT 6 Tháng', 4200000, DATEADD(DAY, -1, GETDATE()), FORMAT(GETDATE(), 'yyyy-MM'), N'Chuyển khoản'),
-                ({nextHd + 5}, 16, N'Đăng ký Gói Pro Fitness 3 Tháng', 1450000, GETDATE(), FORMAT(GETDATE(), 'yyyy-MM'), N'Tiền mặt');
-            ");
+            await ExecuteNonQueryRawAsync(
+                "DELETE FROM dbo.tbHOADON WHERE LOAI_GD LIKE N'Đăng ký gói thành viên tháng %' OR LOAI_GD LIKE N'Gia hạn gói PT & Tiện ích VIP'");
+            var curCount = Convert.ToInt32(await ExecuteScalarRawAsync("SELECT COUNT(*) FROM dbo.tbHOADON"));
+            if (curCount < 25)
+            {
+                await ExecuteNonQueryRawAsync("DELETE FROM dbo.tbHOADON");
+                await SeedRealistic6MonthInvoicesAsync();
+            }
+        }
+
+        await SeedHistoricalCheckInsAsync();
+    }
+
+    private async Task SeedRealistic6MonthInvoicesAsync()
+    {
+        var now = DateTime.Now;
+        var m0 = now.AddMonths(-5);
+        var m1 = now.AddMonths(-4);
+        var m2 = now.AddMonths(-3);
+        var m3 = now.AddMonths(-2);
+        var m4 = now.AddMonths(-1);
+        var m5 = now;
+
+        var invoices = new (int MaHv, string LoaiGd, decimal SoTien, DateTime NgayTt, string PhuongThuc)[]
+        {
+            // Tháng -5 (~15.79M)
+            (1, "Đăng ký Gói Platinum 12 Tháng", 6800000m, new DateTime(m0.Year, m0.Month, 4, 9, 15, 0), "Chuyển khoản"),
+            (3, "Đăng ký Gói VIP PT 6 Tháng", 4200000m, new DateTime(m0.Year, m0.Month, 8, 17, 20, 0), "Thẻ tín dụng"),
+            (7, "Đăng ký Gói Pro Fitness 3 Tháng", 1450000m, new DateTime(m0.Year, m0.Month, 12, 18, 0, 0), "Chuyển khoản"),
+            (12, "Đăng ký Gói Recovery Yoga & Sauna", 1150000m, new DateTime(m0.Year, m0.Month, 16, 10, 30, 0), "Ví VNPay"),
+            (16, "Combo 5 buổi tập cùng HLV 1-1", 1250000m, new DateTime(m0.Year, m0.Month, 19, 16, 45, 0), "Chuyển khoản"),
+            (2, "Đăng ký Gói Starter 1 Tháng", 550000m, new DateTime(m0.Year, m0.Month, 22, 8, 40, 0), "Tiền mặt"),
+            (10, "Đăng ký Gói Student Pass 1 Tháng", 390000m, new DateTime(m0.Year, m0.Month, 25, 14, 10, 0), "Tiền mặt"),
+
+            // Tháng -4 (~18.49M)
+            (9, "Đăng ký Gói Platinum 12 Tháng", 6800000m, new DateTime(m1.Year, m1.Month, 3, 10, 0, 0), "Chuyển khoản"),
+            (5, "Đăng ký Gói VIP PT 6 Tháng", 4200000m, new DateTime(m1.Year, m1.Month, 7, 17, 30, 0), "Thẻ tín dụng"),
+            (17, "Đăng ký Gói Boxing & Muay Thai 3 Tháng", 2250000m, new DateTime(m1.Year, m1.Month, 11, 18, 15, 0), "Chuyển khoản"),
+            (13, "Đăng ký Gói Boxing & Muay Thai 3 Tháng", 2250000m, new DateTime(m1.Year, m1.Month, 15, 19, 0, 0), "Chuyển khoản"),
+            (8, "Đăng ký Gói Pro Fitness 3 Tháng", 1450000m, new DateTime(m1.Year, m1.Month, 19, 9, 20, 0), "Ví VNPay"),
+            (20, "Đăng ký Gói Recovery Yoga & Sauna", 1150000m, new DateTime(m1.Year, m1.Month, 23, 16, 0, 0), "Tiền mặt"),
+            (6, "Đăng ký Gói Student Pass 1 Tháng", 390000m, new DateTime(m1.Year, m1.Month, 26, 15, 10, 0), "Tiền mặt"),
+
+            // Tháng -3 (~21.15M)
+            (11, "Đăng ký Gói CoupleFit Đôi 6 Tháng", 7600000m, new DateTime(m2.Year, m2.Month, 5, 11, 0, 0), "Chuyển khoản"),
+            (14, "Đăng ký Gói Platinum 12 Tháng", 6800000m, new DateTime(m2.Year, m2.Month, 9, 17, 45, 0), "Thẻ tín dụng"),
+            (19, "Đăng ký Gói VIP PT 6 Tháng", 4200000m, new DateTime(m2.Year, m2.Month, 14, 18, 30, 0), "Chuyển khoản"),
+            (16, "Đăng ký Gói Pro Fitness 3 Tháng", 1450000m, new DateTime(m2.Year, m2.Month, 18, 9, 0, 0), "Tiền mặt"),
+            (4, "Đăng ký Gói Starter 1 Tháng", 550000m, new DateTime(m2.Year, m2.Month, 21, 16, 20, 0), "Ví VNPay"),
+            (15, "Đăng ký Gói Starter 1 Tháng", 550000m, new DateTime(m2.Year, m2.Month, 24, 17, 0, 0), "Tiền mặt"),
+
+            // Tháng -2 (~19.84M)
+            (1, "Gia hạn Gói Platinum 12 Tháng", 6800000m, new DateTime(m3.Year, m3.Month, 4, 10, 15, 0), "Chuyển khoản"),
+            (3, "Gia hạn Gói VIP PT 6 Tháng", 4200000m, new DateTime(m3.Year, m3.Month, 8, 17, 0, 0), "Thẻ tín dụng"),
+            (5, "Combo 10 buổi tập cùng HLV 1-1", 3600000m, new DateTime(m3.Year, m3.Month, 12, 18, 20, 0), "Chuyển khoản"),
+            (17, "Gia hạn Gói Boxing & Muay Thai 3 Tháng", 2250000m, new DateTime(m3.Year, m3.Month, 16, 19, 10, 0), "Chuyển khoản"),
+            (7, "Gia hạn Gói Pro Fitness 3 Tháng", 1450000m, new DateTime(m3.Year, m3.Month, 20, 8, 30, 0), "Tiền mặt"),
+            (12, "Gia hạn Gói Recovery Yoga & Sauna", 1150000m, new DateTime(m3.Year, m3.Month, 24, 15, 40, 0), "Ví VNPay"),
+            (18, "Đăng ký Gói Student Pass 1 Tháng", 390000m, new DateTime(m3.Year, m3.Month, 27, 13, 30, 0), "Tiền mặt"),
+
+            // Tháng -1 (~23.45M)
+            (11, "Gia hạn Gói CoupleFit Đôi 6 Tháng", 7600000m, new DateTime(m4.Year, m4.Month, 3, 9, 45, 0), "Chuyển khoản"),
+            (9, "Gia hạn Gói Platinum 12 Tháng", 6800000m, new DateTime(m4.Year, m4.Month, 7, 17, 15, 0), "Thẻ tín dụng"),
+            (19, "Gia hạn Gói VIP PT 6 Tháng", 4200000m, new DateTime(m4.Year, m4.Month, 12, 18, 0, 0), "Chuyển khoản"),
+            (13, "Gia hạn Gói Boxing & Muay Thai 3 Tháng", 2250000m, new DateTime(m4.Year, m4.Month, 17, 18, 40, 0), "Ví VNPay"),
+            (8, "Gia hạn Gói Pro Fitness 3 Tháng", 1450000m, new DateTime(m4.Year, m4.Month, 21, 10, 20, 0), "Tiền mặt"),
+            (20, "Gia hạn Gói Recovery Yoga & Sauna", 1150000m, new DateTime(m4.Year, m4.Month, 25, 16, 50, 0), "Chuyển khoản"),
+
+            // Tháng hiện tại (~26.60M)
+            (11, "Đăng ký Gói CoupleFit Đôi 6 Tháng", 7600000m, new DateTime(m5.Year, m5.Month, Math.Min(2, now.Day), 10, 0, 0), "Chuyển khoản"),
+            (14, "Gia hạn Gói Platinum 12 Tháng", 6800000m, new DateTime(m5.Year, m5.Month, Math.Min(4, now.Day), 16, 30, 0), "Thẻ tín dụng"),
+            (19, "Đăng ký Gói VIP PT 6 Tháng", 4200000m, new DateTime(m5.Year, m5.Month, Math.Min(6, now.Day), 17, 45, 0), "Chuyển khoản"),
+            (3, "Combo 8 buổi tập cùng HLV 1-1", 2600000m, new DateTime(m5.Year, m5.Month, Math.Min(8, now.Day), 18, 10, 0), "Chuyển khoản"),
+            (17, "Đăng ký Gói Boxing & Muay Thai 3 Tháng", 2250000m, new DateTime(m5.Year, m5.Month, Math.Min(10, now.Day), 18, 30, 0), "Chuyển khoản"),
+            (16, "Đăng ký Gói Pro Fitness 3 Tháng", 1450000m, new DateTime(m5.Year, m5.Month, Math.Min(12, now.Day), 9, 15, 0), "Tiền mặt"),
+            (12, "Đăng ký Gói Recovery Yoga & Sauna", 1150000m, new DateTime(m5.Year, m5.Month, Math.Min(14, now.Day), 15, 20, 0), "Ví VNPay"),
+            (2, "Đăng ký Gói Starter 1 Tháng", 550000m, new DateTime(m5.Year, m5.Month, Math.Min(15, now.Day), 11, 5, 0), "Tiền mặt")
+        };
+
+        var existingHvDt = await GetDataTableRawAsync("SELECT MAHV FROM dbo.tbHOIVIEN");
+        var validHvIds = new HashSet<int>();
+        foreach (DataRow r in existingHvDt.Rows) validHvIds.Add(Convert.ToInt32(r["MAHV"]));
+        if (validHvIds.Count == 0) return;
+        int fallbackHv = validHvIds.First();
+
+        var nextHd = Convert.ToInt32(await ExecuteScalarRawAsync("SELECT ISNULL(MAX(MAHD), 0) + 1 FROM dbo.tbHOADON"));
+        foreach (var inv in invoices)
+        {
+            int hvId = validHvIds.Contains(inv.MaHv) ? inv.MaHv : fallbackHv;
+            await ExecuteNonQueryRawAsync(
+                "INSERT INTO dbo.tbHOADON (MAHD, MAHV, LOAI_GD, SO_TIEN, NGAY_TT, THANG_NAM, PHUONG_THUC) VALUES (@id, @hv, @loai, @tien, @ngay, @ym, @pt)",
+                new SqlParameter("@id", nextHd++),
+                new SqlParameter("@hv", hvId),
+                new SqlParameter("@loai", inv.LoaiGd),
+                new SqlParameter("@tien", inv.SoTien),
+                new SqlParameter("@ngay", inv.NgayTt),
+                new SqlParameter("@ym", inv.NgayTt.ToString("yyyy-MM")),
+                new SqlParameter("@pt", inv.PhuongThuc));
+        }
+    }
+
+    private async Task SeedHistoricalCheckInsAsync()
+    {
+        // Bảo đảm các tháng trước (-5 đến -2) có dữ liệu check-in thật trong tbCHECKIN để hồi quy doanh thu ổn định
+        var oldCheckIns = Convert.ToInt32(await ExecuteScalarRawAsync(
+            "SELECT COUNT(*) FROM dbo.tbCHECKIN WHERE THOI_GIAN < DATEADD(DAY, -45, GETDATE())"));
+        if (oldCheckIns >= 20) return;
+
+        var existingHvDt = await GetDataTableRawAsync("SELECT MAHV FROM dbo.tbHOIVIEN ORDER BY MAHV ASC");
+        var hvIds = new List<int>();
+        foreach (DataRow r in existingHvDt.Rows) hvIds.Add(Convert.ToInt32(r["MAHV"]));
+        if (hvIds.Count == 0) return;
+
+        var zones = new[] { "Khu Tạ & Máy Tầng 1", "Phòng PT Cá Nhân", "Cardio & Yoga Studio", "Sàn Boxing Zone" };
+        var monthTargets = new (int Offset, int Count)[] { (-5, 32), (-4, 38), (-3, 44), (-2, 42) };
+        var nextCi = Convert.ToInt32(await ExecuteScalarRawAsync("SELECT ISNULL(MAX(MACHECKIN), 0) + 1 FROM dbo.tbCHECKIN"));
+        var now = DateTime.Now;
+        var rows = new List<string>();
+
+        foreach (var (offset, count) in monthTargets)
+        {
+            var m = now.AddMonths(offset);
+            int daysInMonth = DateTime.DaysInMonth(m.Year, m.Month);
+            for (int i = 0; i < count; i++)
+            {
+                int hv = hvIds[i % Math.Min(hvIds.Count, 12)];
+                int day = Math.Clamp((i * (daysInMonth - 2) / count) + 1, 1, daysInMonth);
+                int hour = 7 + (i % 12);
+                var ts = new DateTime(m.Year, m.Month, day, hour, (i * 7) % 60, 0);
+                var zone = zones[i % zones.Length];
+                rows.Add($"({nextCi++}, {hv}, '{ts:yyyy-MM-dd HH:mm:ss}', N'{zone}', N'Check-in lịch sử')");
+            }
+        }
+
+        if (rows.Count > 0)
+        {
+            await ExecuteNonQueryRawAsync(
+                $"INSERT INTO dbo.tbCHECKIN (MACHECKIN, MAHV, THOI_GIAN, KHU_VUC, GHI_CHU) VALUES {string.Join(", ", rows)};");
         }
     }
 
@@ -487,24 +624,7 @@ public class GymDbHelper
         ciSql.Append(string.Join(",\n", values)).Append(";");
         await ExecuteNonQueryRawAsync(ciSql.ToString());
 
-        // Seed 6 tháng hóa đơn doanh thu (dùng vẽ BarChart & Regression ML.NET)
-        var now = DateTime.Now;
-        var months = Enumerable.Range(0, 6).Select(offset => now.AddMonths(offset - 5)).ToList();
-        var revAmounts = new decimal[] { 18500000m, 21400000m, 24800000m, 23900000m, 28600000m, 33400000m };
-        var hdValues = new List<string>();
-        int hdId = 1;
-        for (int idx = 0; idx < months.Count; idx++)
-        {
-            var dt = months[idx];
-            var ym = dt.ToString("yyyy-MM");
-            var firstPart = revAmounts[idx] * 0.6m;
-            var secondPart = revAmounts[idx] * 0.4m;
-            int hvA = (idx % 5) + 1;
-            int hvB = ((idx + 2) % 5) + 5;
-            hdValues.Add($"({hdId++}, {hvA}, N'Đăng ký gói thành viên tháng {dt:MM/yyyy}', {firstPart:0}, '{dt:yyyy-MM-10 09:30:00}', '{ym}', N'Chuyển khoản')");
-            hdValues.Add($"({hdId++}, {hvB}, N'Gia hạn gói PT & Tiện ích VIP', {secondPart:0}, '{dt:yyyy-MM-20 17:15:00}', '{ym}', N'Tiền mặt')");
-        }
-        await ExecuteNonQueryRawAsync($"INSERT INTO dbo.tbHOADON (MAHD, MAHV, LOAI_GD, SO_TIEN, NGAY_TT, THANG_NAM, PHUONG_THUC) VALUES {string.Join(", ", hdValues)};");
+        // Hóa đơn 6 tháng thực tế sẽ được nạp đầy đủ trong EnsureRichDemoDataAsync / SeedRealistic6MonthInvoicesAsync
 
         const string seedDk = @"
             INSERT INTO dbo.tbDANGKYGOI (MADK, MAHV, MAGOI, NGAY_BAT_DAU, NGAY_KET_THUC, TONG_TIEN, TRANGTHAI) VALUES

@@ -128,18 +128,30 @@ public class GymMlService
             memberResults = memberResults.OrderByDescending(x => x.ChurnProbabilityPercent).ToList();
 
             var nextIdx = Math.Max(1, series.Count + 1);
-            var lastRev = series.LastOrDefault()?.DoanhThu ?? 30000000m;
-            var lastCi = series.LastOrDefault(s => s.SoCheckIn > 0)?.SoCheckIn ?? 30;
+            var lastRev = series.LastOrDefault()?.DoanhThu ?? 26_600_000m;
+            var recentSlice = series.TakeLast(Math.Min(3, series.Count)).ToList();
+            var recentAvg = recentSlice.Count > 0 ? recentSlice.Average(s => s.DoanhThu) : lastRev;
+            var avgCheckIn = recentSlice.Count > 0
+                ? (float)Math.Round(recentSlice.Average(s => s.SoCheckIn))
+                : 45f;
+
             var revPred = _revenueEngine!.Predict(new RevenueTrainingRow
             {
                 MonthIndex = nextIdx,
-                CheckInCount = lastCi
+                CheckInCount = Math.Max(20f, avgCheckIn)
             });
 
-            decimal predictedRev = Math.Max(lastRev * 0.90m, Math.Round((decimal)revPred.PredictedRevenue * 100m) * 10000m);
+            decimal rawPredicted = float.IsFinite(revPred.PredictedRevenue) && revPred.PredictedRevenue > 0
+                ? Math.Round((decimal)revPred.PredictedRevenue * 10m) * 100_000m
+                : Math.Round(lastRev * 1.07m / 100_000m) * 100_000m;
+
+            decimal minBound = Math.Round(Math.Min(lastRev, recentAvg) * 0.85m / 100_000m) * 100_000m;
+            decimal maxBound = Math.Round(Math.Max(lastRev, recentAvg) * 1.25m / 100_000m) * 100_000m;
+            decimal predictedRev = Math.Clamp(rawPredicted, minBound, maxBound);
+
             double growthPct = lastRev > 0
                 ? Math.Round((double)((predictedRev - lastRev) / lastRev) * 100.0, 1)
-                : 8.5;
+                : 7.0;
 
             return new MlDashboardSummaryDto
             {
@@ -270,9 +282,10 @@ public class GymMlService
             {
                 LabelColumnName = "Label",
                 FeatureColumnName = "Features",
-                L2Regularization = 1e-4f,
+                L2Regularization = 0.02f,
                 L1Regularization = 0f,
-                MaximumNumberOfIterations = 300,
+                ConvergenceTolerance = 1e-4f,
+                MaximumNumberOfIterations = 120,
                 NumberOfThreads = 1
             }));
         var model = pipeline.Fit(data);
@@ -281,11 +294,11 @@ public class GymMlService
 
     private static List<RevenueTrainingRow> DefaultRevenueTrainingData() =>
     [
-        new() { MonthIndex = 1, CheckInCount = 18, Label = 18.5f },
-        new() { MonthIndex = 2, CheckInCount = 24, Label = 21.4f },
-        new() { MonthIndex = 3, CheckInCount = 30, Label = 24.8f },
-        new() { MonthIndex = 4, CheckInCount = 36, Label = 23.9f },
-        new() { MonthIndex = 5, CheckInCount = 42, Label = 28.6f },
-        new() { MonthIndex = 6, CheckInCount = 48, Label = 33.4f }
+        new() { MonthIndex = 1, CheckInCount = 32, Label = 15.8f },
+        new() { MonthIndex = 2, CheckInCount = 38, Label = 18.5f },
+        new() { MonthIndex = 3, CheckInCount = 44, Label = 21.2f },
+        new() { MonthIndex = 4, CheckInCount = 42, Label = 19.8f },
+        new() { MonthIndex = 5, CheckInCount = 52, Label = 23.5f },
+        new() { MonthIndex = 6, CheckInCount = 58, Label = 26.6f }
     ];
 }

@@ -182,7 +182,7 @@ GO
 IF NOT EXISTS (SELECT 1 FROM dbo.tbHOIVIEN)
 BEGIN
     INSERT INTO dbo.tbHOIVIEN (MAHV, HOTEN, SDT, EMAIL, GIOITINH, NGAY_HET_HAN, MAGOI_HIEN_TAI, MAHLV, DIEM_TICH_LUY, HANG_THANH_VIEN, MA_THE, THAM_NIEN_THANG, TRANGTHAI) VALUES
-    (1, N'Hoàng Đình Vĩnh Quang', N'0905312231', N'quanghdv@ute.udn.vn', N'Nam', '2027-04-03', 1, 1, 980, N'Gold', N'VTX-8842-GOLD', 14, N'Hoạt động'),
+    (1, N'Hoàng Đình Vĩnh Quang', N'0905312231', N'quanghdv@ute.udn.vn', N'Nam', '2027-04-03', 4, 1, 12480, N'Gold', N'VTX-8842-GOLD', 14, N'Hoạt động'),
     (2, N'Lê Văn Hải', N'0905112233', N'levanhai@ute.udn.vn', N'Nam', '2026-12-14', 1, NULL, 1850, N'Silver', N'VTX-4012-SLV', 2, N'Sắp hết hạn'),
     (3, N'Nguyễn Ngọc Hân', N'0914223344', N'hannn@gmail.com', N'Nữ', '2027-01-20', 3, 2, 16200, N'Platinum', N'VTX-9910-PLT', 18, N'Hoạt động'),
     (4, N'Phạm Gia Huy', N'0935445566', N'huygp@gmail.com', N'Nam', '2026-12-12', 1, NULL, 640, N'Silver', N'VTX-2190-SLV', 1, N'Sắp hết hạn'),
@@ -217,29 +217,57 @@ BEGIN
 END
 GO
 
--- Dữ liệu bảng dbo.tbHOADON (19 dòng)
+-- Dữ liệu bảng dbo.tbHOADON (41 dòng — đúng theo giá gói tập & combo HLV thực tế 6 tháng)
 IF NOT EXISTS (SELECT 1 FROM dbo.tbHOADON)
 BEGIN
     INSERT INTO dbo.tbHOADON (MAHD, MAHV, LOAI_GD, SO_TIEN, NGAY_TT, THANG_NAM, PHUONG_THUC) VALUES
-    (1, 1, N'Đăng ký gói thành viên tháng 07/2026', 11100000, '2026-07-10 09:30:00.000', N'2026-07', N'Chuyển khoản'),
-    (2, 7, N'Gia hạn gói PT & Tiện ích VIP', 7400000, '2026-07-20 17:15:00.000', N'2026-07', N'Tiền mặt'),
-    (3, 2, N'Đăng ký gói thành viên tháng 08/2026', 12840000, '2026-08-10 09:30:00.000', N'2026-08', N'Chuyển khoản'),
-    (4, 8, N'Gia hạn gói PT & Tiện ích VIP', 8560000, '2026-08-20 17:15:00.000', N'2026-08', N'Tiền mặt'),
-    (5, 3, N'Đăng ký gói thành viên tháng 09/2026', 14880000, '2026-09-10 09:30:00.000', N'2026-09', N'Chuyển khoản'),
-    (6, 9, N'Gia hạn gói PT & Tiện ích VIP', 9920000, '2026-09-20 17:15:00.000', N'2026-09', N'Tiền mặt'),
-    (7, 4, N'Đăng ký gói thành viên tháng 10/2026', 14340000, '2026-10-10 09:30:00.000', N'2026-10', N'Chuyển khoản'),
-    (8, 5, N'Gia hạn gói PT & Tiện ích VIP', 9560000, '2026-10-20 17:15:00.000', N'2026-10', N'Tiền mặt'),
-    (9, 5, N'Đăng ký gói thành viên tháng 11/2026', 17160000, '2026-11-10 09:30:00.000', N'2026-11', N'Chuyển khoản'),
-    (10, 6, N'Gia hạn gói PT & Tiện ích VIP', 11440000, '2026-11-20 17:15:00.000', N'2026-11', N'Tiền mặt'),
-    (11, 1, N'Đăng ký gói thành viên tháng 12/2026', 20040000, '2026-12-10 09:30:00.000', N'2026-12', N'Chuyển khoản'),
-    (12, 7, N'Gia hạn gói PT & Tiện ích VIP', 13360000, '2026-12-20 17:15:00.000', N'2026-12', N'Tiền mặt'),
-    (13, 11, N'Đăng ký Gói CoupleFit Đôi 6 Tháng', 7600000, '2026-12-05 17:30:39.460', N'2026-12', N'Chuyển khoản'),
-    (14, 12, N'Đăng ký Gói Recovery Yoga & Sauna', 1150000, '2026-12-06 17:30:40.547', N'2026-12', N'Ví VNPay'),
-    (15, 14, N'Gia hạn Gói Platinum 12 Tháng', 6800000, '2026-12-07 17:30:40.547', N'2026-12', N'Thẻ tín dụng'),
-    (16, 17, N'Đăng ký Gói Boxing & Muay Thai 3 Tháng', 2250000, '2026-12-08 17:30:40.547', N'2026-12', N'Chuyển khoản'),
-    (17, 19, N'Đăng ký Gói VIP PT 6 Tháng', 4200000, '2026-12-09 17:30:40.547', N'2026-12', N'Chuyển khoản'),
-    (18, 16, N'Đăng ký Gói Pro Fitness 3 Tháng', 1450000, '2026-12-10 17:30:40.547', N'2026-12', N'Tiền mặt'),
-    (19, 1, N'Đăng ký / Gia hạn Gói Starter 1 Tháng', 550000, '2026-12-14 15:46:52.313', N'2026-12', N'Chuyển khoản');
+    -- Tháng 07/2026 (~15.79M)
+    (1, 1, N'Đăng ký Gói Platinum 12 Tháng', 6800000, '2026-07-04 09:15:00.000', N'2026-07', N'Chuyển khoản'),
+    (2, 3, N'Đăng ký Gói VIP PT 6 Tháng', 4200000, '2026-07-08 17:20:00.000', N'2026-07', N'Thẻ tín dụng'),
+    (3, 7, N'Đăng ký Gói Pro Fitness 3 Tháng', 1450000, '2026-07-12 18:00:00.000', N'2026-07', N'Chuyển khoản'),
+    (4, 12, N'Đăng ký Gói Recovery Yoga & Sauna', 1150000, '2026-07-16 10:30:00.000', N'2026-07', N'Ví VNPay'),
+    (5, 16, N'Combo 5 buổi tập cùng HLV 1-1', 1250000, '2026-07-19 16:45:00.000', N'2026-07', N'Chuyển khoản'),
+    (6, 2, N'Đăng ký Gói Starter 1 Tháng', 550000, '2026-07-22 08:40:00.000', N'2026-07', N'Tiền mặt'),
+    (7, 10, N'Đăng ký Gói Student Pass 1 Tháng', 390000, '2026-07-25 14:10:00.000', N'2026-07', N'Tiền mặt'),
+    -- Tháng 08/2026 (~18.49M)
+    (8, 9, N'Đăng ký Gói Platinum 12 Tháng', 6800000, '2026-08-03 10:00:00.000', N'2026-08', N'Chuyển khoản'),
+    (9, 5, N'Đăng ký Gói VIP PT 6 Tháng', 4200000, '2026-08-07 17:30:00.000', N'2026-08', N'Thẻ tín dụng'),
+    (10, 17, N'Đăng ký Gói Boxing & Muay Thai 3 Tháng', 2250000, '2026-08-11 18:15:00.000', N'2026-08', N'Chuyển khoản'),
+    (11, 13, N'Đăng ký Gói Boxing & Muay Thai 3 Tháng', 2250000, '2026-08-15 19:00:00.000', N'2026-08', N'Chuyển khoản'),
+    (12, 8, N'Đăng ký Gói Pro Fitness 3 Tháng', 1450000, '2026-08-19 09:20:00.000', N'2026-08', N'Ví VNPay'),
+    (13, 20, N'Đăng ký Gói Recovery Yoga & Sauna', 1150000, '2026-08-23 16:00:00.000', N'2026-08', N'Tiền mặt'),
+    (14, 6, N'Đăng ký Gói Student Pass 1 Tháng', 390000, '2026-08-26 15:10:00.000', N'2026-08', N'Tiền mặt'),
+    -- Tháng 09/2026 (~21.15M)
+    (15, 11, N'Đăng ký Gói CoupleFit Đôi 6 Tháng', 7600000, '2026-09-05 11:00:00.000', N'2026-09', N'Chuyển khoản'),
+    (16, 14, N'Đăng ký Gói Platinum 12 Tháng', 6800000, '2026-09-09 17:45:00.000', N'2026-09', N'Thẻ tín dụng'),
+    (17, 19, N'Đăng ký Gói VIP PT 6 Tháng', 4200000, '2026-09-14 18:30:00.000', N'2026-09', N'Chuyển khoản'),
+    (18, 16, N'Đăng ký Gói Pro Fitness 3 Tháng', 1450000, '2026-09-18 09:00:00.000', N'2026-09', N'Tiền mặt'),
+    (19, 4, N'Đăng ký Gói Starter 1 Tháng', 550000, '2026-09-21 16:20:00.000', N'2026-09', N'Ví VNPay'),
+    (20, 15, N'Đăng ký Gói Starter 1 Tháng', 550000, '2026-09-24 17:00:00.000', N'2026-09', N'Tiền mặt'),
+    -- Tháng 10/2026 (~19.84M)
+    (21, 1, N'Gia hạn Gói Platinum 12 Tháng', 6800000, '2026-10-04 10:15:00.000', N'2026-10', N'Chuyển khoản'),
+    (22, 3, N'Gia hạn Gói VIP PT 6 Tháng', 4200000, '2026-10-08 17:00:00.000', N'2026-10', N'Thẻ tín dụng'),
+    (23, 5, N'Combo 10 buổi tập cùng HLV 1-1', 3600000, '2026-10-12 18:20:00.000', N'2026-10', N'Chuyển khoản'),
+    (24, 17, N'Gia hạn Gói Boxing & Muay Thai 3 Tháng', 2250000, '2026-10-16 19:10:00.000', N'2026-10', N'Chuyển khoản'),
+    (25, 7, N'Gia hạn Gói Pro Fitness 3 Tháng', 1450000, '2026-10-20 08:30:00.000', N'2026-10', N'Tiền mặt'),
+    (26, 12, N'Gia hạn Gói Recovery Yoga & Sauna', 1150000, '2026-10-24 15:40:00.000', N'2026-10', N'Ví VNPay'),
+    (27, 18, N'Đăng ký Gói Student Pass 1 Tháng', 390000, '2026-10-27 13:30:00.000', N'2026-10', N'Tiền mặt'),
+    -- Tháng 11/2026 (~23.45M)
+    (28, 11, N'Gia hạn Gói CoupleFit Đôi 6 Tháng', 7600000, '2026-11-03 09:45:00.000', N'2026-11', N'Chuyển khoản'),
+    (29, 9, N'Gia hạn Gói Platinum 12 Tháng', 6800000, '2026-11-07 17:15:00.000', N'2026-11', N'Thẻ tín dụng'),
+    (30, 19, N'Gia hạn Gói VIP PT 6 Tháng', 4200000, '2026-11-12 18:00:00.000', N'2026-11', N'Chuyển khoản'),
+    (31, 13, N'Gia hạn Gói Boxing & Muay Thai 3 Tháng', 2250000, '2026-11-17 18:40:00.000', N'2026-11', N'Ví VNPay'),
+    (32, 8, N'Gia hạn Gói Pro Fitness 3 Tháng', 1450000, '2026-11-21 10:20:00.000', N'2026-11', N'Tiền mặt'),
+    (33, 20, N'Gia hạn Gói Recovery Yoga & Sauna', 1150000, '2026-11-25 16:50:00.000', N'2026-11', N'Chuyển khoản'),
+    -- Tháng 12/2026 (~26.60M)
+    (34, 11, N'Đăng ký Gói CoupleFit Đôi 6 Tháng', 7600000, '2026-12-02 10:00:00.000', N'2026-12', N'Chuyển khoản'),
+    (35, 14, N'Gia hạn Gói Platinum 12 Tháng', 6800000, '2026-12-04 16:30:00.000', N'2026-12', N'Thẻ tín dụng'),
+    (36, 19, N'Đăng ký Gói VIP PT 6 Tháng', 4200000, '2026-12-06 17:45:00.000', N'2026-12', N'Chuyển khoản'),
+    (37, 3, N'Combo 8 buổi tập cùng HLV 1-1', 2600000, '2026-12-08 18:10:00.000', N'2026-12', N'Chuyển khoản'),
+    (38, 17, N'Đăng ký Gói Boxing & Muay Thai 3 Tháng', 2250000, '2026-12-10 18:30:00.000', N'2026-12', N'Chuyển khoản'),
+    (39, 16, N'Đăng ký Gói Pro Fitness 3 Tháng', 1450000, '2026-12-12 09:15:00.000', N'2026-12', N'Tiền mặt'),
+    (40, 12, N'Đăng ký Gói Recovery Yoga & Sauna', 1150000, '2026-12-14 15:20:00.000', N'2026-12', N'Ví VNPay'),
+    (41, 2, N'Đăng ký Gói Starter 1 Tháng', 550000, '2026-12-15 11:05:00.000', N'2026-12', N'Tiền mặt');
 END
 GO
 
