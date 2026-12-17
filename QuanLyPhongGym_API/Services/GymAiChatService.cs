@@ -111,7 +111,7 @@ public class GymAiChatService
         List<HuanLuyenVien> trainers,
         List<LichTapItem> schedules)
     {
-        var pkgText = string.Join("; ", packages.Select(p => $"{p.TenGoi}: {p.Gia:N0}đ/{p.ThoiHanNgay} ngày ({p.SoBuoiPt} PT, +{p.DiemThuong} điểm)"));
+        var pkgText = string.Join("; ", packages.Select(p => $"{p.TenGoi}: {p.Gia:N0}đ/{p.ThoiHanNgay} ngày ({p.SoBuoiPt} buổi HLV, +{p.DiemThuong} điểm)"));
 
         if (role == "Trainer")
         {
@@ -132,7 +132,7 @@ public class GymAiChatService
                 : string.Join("; ", mySchedules.Select(s => $"{s.TieuDe} ({s.ThoiGian} - {s.PhongTap} - {s.TrangThai}, HV: {s.TenHoiVien ?? "GroupX"})"));
 
             return $"""
-                Bạn là Trợ lý PT AI của Vertix Club đang hỗ trợ Huấn luyện viên {myHlv?.HoTen ?? req.UserName ?? "PT"} (Chuyên môn: {myHlv?.ChuyenMon ?? "PT"}).
+                Bạn là Trợ lý HLV AI của Vertix Club đang hỗ trợ Huấn luyện viên {myHlv?.HoTen ?? req.UserName ?? "HLV"} (Chuyên môn: {myHlv?.ChuyenMon ?? "Huấn luyện viên"}).
                 Chỉ trả lời trong phạm vi công việc của HLV (lịch dạy, học viên phụ trách, cảnh báo chuyên cần, giáo án tập luyện). Không tiết lộ doanh thu tổng của CLB.
                 Dữ liệu thực tế của HLV:
                 - Số học viên phụ trách: {myTrainees.Count} -> {traineeText}
@@ -160,7 +160,7 @@ public class GymAiChatService
                 Hồ sơ hiện tại của hội viên:
                 - Họ tên: {me?.HoTen ?? req.UserName}, Mã thẻ: {me?.MaThe ?? "N/A"}, Hạng: {me?.HangThanhVien ?? "Silver"}
                 - Gói hiện tại: {me?.TenGoi ?? "Chưa đăng ký"}, Còn lại: {daysLeft} ngày (HSD: {me?.NgayHetHan?.ToString("dd/MM/yyyy") ?? "Chưa có"})
-                - PT phụ trách: {me?.TenHlv ?? "Tự tập"}, Điểm tích lũy: {me?.DiemTichLuy ?? 0:N0} pts, Chuyên cần 30 ngày: {me?.SoBuoi30Ngay ?? 0} buổi
+                - HLV phụ trách: {me?.TenHlv ?? "Tự tập"}, Điểm tích lũy: {me?.DiemTichLuy ?? 0:N0} pts, Chuyên cần 30 ngày: {me?.SoBuoi30Ngay ?? 0} buổi
                 - Lịch tập của tôi & lớp GroupX: {schedText}
                 - Bảng giá gói tập: {pkgText}
 
@@ -250,7 +250,7 @@ public class GymAiChatService
                 $"• Số hội viên cần nhắc gia hạn trong 10 ngày tới: **{overview.SapHetHanCount} người**.",
             "PACKAGE_INFO" =>
                 "💳 **Bảng giá Gói tập tại Vertix Gym**:\n" +
-                string.Join("\n", packages.Select(p => $"• **{p.TenGoi}**: {p.Gia:N0} đ / {p.ThoiHanNgay} ngày (+{p.DiemThuong} điểm, {p.SoBuoiPt} buổi PT)")),
+                string.Join("\n", packages.Select(p => $"• **{p.TenGoi}**: {p.Gia:N0} đ / {p.ThoiHanNgay} ngày (+{p.DiemThuong} điểm, {p.SoBuoiPt} buổi HLV)")),
             "PT_SCHEDULE" or "TRAINER_CLIENTS" =>
                 "🏋️ **Đội ngũ HLV & Lịch tập gần nhất**:\n" +
                 string.Join("\n", trainers.Select(t => $"• HLV **{t.HoTen}** — {t.ChuyenMon} ({t.KinhNghiemNam} năm KN)")) +
@@ -294,12 +294,12 @@ public class GymAiChatService
                 ? $"👥 HLV **{myName}** hiện chưa có học viên 1-1 nào được phân công."
                 : FormatTrainerClientsReply(myName, myTrainees, myRisks),
             "WORKOUT_ADVICE" =>
-                $"💪 **Gợi ý khung giáo án PT 1-1 cho HLV {myName}**:\n" + BuildWorkoutAdviceText(),
+                $"💪 **Gợi ý khung giáo án HLV 1-1 cho HLV {myName}**:\n" + BuildWorkoutAdviceText(),
             "REVENUE_FORECAST" =>
                 "🔒 Số liệu tài chính và dự báo doanh thu tổng chỉ hiển thị cho **Quản trị viên (Admin)**.\n" +
                 $"Bạn có thể hỏi về **lịch dạy**, **học viên đang phụ trách** ({myTrainees.Count} người) hoặc **gợi ý giáo án**!",
             _ =>
-                $"🏋️ **Trợ lý PT AI dành cho HLV {myName}**:\n" +
+                $"🏋️ **Trợ lý HLV AI dành cho HLV {myName}**:\n" +
                 $"• Bạn đang phụ trách **{myTrainees.Count} học viên** và có **{mySchedules.Count} buổi dạy** trong lịch.\n" +
                 $"• Bạn có thể bấm nhanh các gợi ý phía trên để xem *Lịch dạy*, *Học viên phụ trách*, *Cảnh báo chuyên cần* hoặc *Giáo án tăng cơ/giảm mỡ*."
         };
@@ -327,15 +327,15 @@ public class GymAiChatService
                 : $"🏅 **Hồ sơ Hội viên & Điểm thưởng — {me.HoTen}**:\n" +
                   $"• Mã thẻ: **{me.MaThe}** • Hạng: **{me.HangThanhVien}**\n" +
                   $"• Gói hiện tại: **{me.TenGoi ?? "Chưa đăng ký"}** (HSD: {me.NgayHetHan?.ToString("dd/MM/yyyy") ?? "Chưa có"} — còn **{Math.Max(0, daysLeft)} ngày**)\n" +
-                  $"• PT phụ trách: **{me.TenHlv ?? "Tự tập linh hoạt"}** • Chuyên cần 30 ngày: **{me.SoBuoi30Ngay} buổi**\n" +
-                  $"• Điểm tích lũy hiện có: **{me.DiemTichLuy:N0} pts** (vào tab **Rewards** để đổi quà/buổi tập PT ngay!).",
+                  $"• HLV phụ trách: **{me.TenHlv ?? "Tự tập linh hoạt"}** • Chuyên cần 30 ngày: **{me.SoBuoi30Ngay} buổi**\n" +
+                  $"• Điểm tích lũy hiện có: **{me.DiemTichLuy:N0} pts** (vào tab **Rewards** để đổi quà/buổi tập HLV ngay!).",
             "PT_SCHEDULE" => mySchedules.Count == 0
-                ? $"📅 Bạn ({myName}) hiện chưa có lịch tập nào. Vào mục **HLV & Lịch** để đặt buổi tập cùng PT nhé!"
+                ? $"📅 Bạn ({myName}) hiện chưa có lịch tập nào. Vào mục **HLV & Lịch** để đặt buổi tập cùng HLV nhé!"
                 : $"📅 **Lịch tập cá nhân & Lớp GroupX của {myName}**:\n" +
                   string.Join("\n", mySchedules.Take(5).Select(s => $"• **{s.TieuDe}** — HLV {s.TenHlv} | {s.ThoiGian} ({s.PhongTap} — {s.TrangThai})")),
             "PACKAGE_INFO" =>
                 "💳 **Các gói tập hiện có tại Vertix Club (có thể đăng ký/gia hạn ngay ở mục Gói tập)**:\n" +
-                string.Join("\n", packages.Select(p => $"• **{p.TenGoi}**: {p.Gia:N0} đ / {p.ThoiHanNgay} ngày ({p.SoBuoiPt} buổi PT, +{p.DiemThuong} điểm)")) +
+                string.Join("\n", packages.Select(p => $"• **{p.TenGoi}**: {p.Gia:N0} đ / {p.ThoiHanNgay} ngày ({p.SoBuoiPt} buổi HLV, +{p.DiemThuong} điểm)")) +
                 (me != null ? $"\n✨ Hạng **{me.HangThanhVien}** của bạn sẽ được áp dụng ưu đãi tích điểm khi gia hạn!" : ""),
             "WORKOUT_ADVICE" => BuildWorkoutAdviceText(),
             "REVENUE_FORECAST" or "CHURN_RISK" =>

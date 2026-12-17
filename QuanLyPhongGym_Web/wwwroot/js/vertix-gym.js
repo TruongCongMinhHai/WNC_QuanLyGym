@@ -396,7 +396,7 @@ function openTrainerDetailFromCard(el) {
 
         openModal("modalTrainerDetail");
     } catch (e) {
-        console.error("Không đọc được hồ sơ PT:", e);
+        console.error("Không đọc được hồ sơ HLV:", e);
     }
 }
 
@@ -515,7 +515,7 @@ function openPackageDetailFromCard(el) {
         setText("pkgDetailTitle", g.tenGoi || "Gói tập Vertix");
         setText("pkgDetailPrice", `${Number(g.gia || 0).toLocaleString("vi-VN")} đ`);
         setText("pkgDetailDays", `${g.thoiHanNgay ?? 0} ngày`);
-        setText("pkgDetailPt", `${g.soBuoiPt ?? 0} buổi PT`);
+        setText("pkgDetailPt", `${g.soBuoiPt ?? 0} buổi HLV`);
         setText("pkgDetailPoints", `+${g.diemThuong ?? 0} pts`);
         setText("pkgDetailEnrolled", `${g.enrolledCount ?? 0} hội viên`);
         setText("pkgDetailDesc", g.moTa || "Quyền lợi tập luyện toàn khu vực CLB.");

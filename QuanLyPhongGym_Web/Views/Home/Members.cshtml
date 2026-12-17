@@ -154,7 +154,7 @@
                         <h3 class="member-card-name">@hv.HoTen</h3>
                         <div class="member-card-pkg" style="margin-top:4px;">
                             <span>@(hv.TenGoi ?? "Chưa đăng ký gói")</span>
-                            <span>PT: @(hv.TenHlv ?? "Tự tập")</span>
+                            <span>HLV: @(hv.TenHlv ?? "Tự tập")</span>
                         </div>
                     </div>
 
@@ -233,7 +233,7 @@
                     <div id="detailStatPkg" class="member-stat-val">-</div>
                 </div>
                 <div class="member-stat-tile">
-                    <div class="member-stat-label">PT phụ trách</div>
+                    <div class="member-stat-label">HLV phụ trách</div>
                     <div id="detailStatPt" class="member-stat-val">-</div>
                 </div>
                 <div class="member-stat-tile">
@@ -343,10 +343,10 @@
                 }
             </select>
             <select name="MaHlv" class="form-input">
-                <option value="">-- Tự tập (Không chọn PT) --</option>
+                <option value="">-- Tự tập (Không chọn HLV) --</option>
                 @foreach (var h in Model.Hlvs)
                 {
-                    <option value="@h.MaHlv">PT @h.HoTen (@h.ChuyenMon)</option>
+                    <option value="@h.MaHlv">HLV @h.HoTen (@h.ChuyenMon)</option>
                 }
             </select>
             <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:8px;">
@@ -387,7 +387,7 @@
                 <option value="">-- Tập tự do --</option>
                 @foreach (var h in Model.Hlvs)
                 {
-                    <option value="@h.MaHlv">PT @h.HoTen</option>
+                    <option value="@h.MaHlv">HLV @h.HoTen</option>
                 }
             </select>
             <select id="editTrangThai" name="TrangThai" class="form-input">

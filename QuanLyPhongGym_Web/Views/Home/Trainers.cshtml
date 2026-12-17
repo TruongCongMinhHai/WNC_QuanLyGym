@@ -12,12 +12,12 @@
 }
 
 <div class="hero-photo-banner motion-card" style="height:152px;">
-    <img src="~/images/pkg_vip.jpg" alt="Huấn luyện viên PT" style="object-position: center 22%;" />
+    <img src="~/images/pkg_vip.jpg" alt="Huấn luyện viên" style="object-position: center 22%;" />
     <div class="hero-photo-overlay">
         <div>
             <h1 class="overview-greeting" style="color:#ffffff;">Huấn luyện viên &amp; Lịch tập</h1>
             <p style="margin:6px 0 0; font-size:14.5px; color:rgba(255,255,255,0.9);">
-                @Model.Hlvs.Count Huấn luyện viên chuyên nghiệp • @Model.LichTaps.Count lịch PT 1-1 &amp; GroupX
+                @Model.Hlvs.Count Huấn luyện viên chuyên nghiệp • @Model.LichTaps.Count lịch HLV 1-1 &amp; GroupX
             </p>
         </div>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
@@ -35,7 +35,7 @@
 <div class="stats-card motion-card" style="padding:20px 22px; margin-bottom:20px;">
     <div class="members-toolbar" style="margin-bottom:4px;">
         <div>
-            <div class="card-title-lg">Đội ngũ Huấn luyện viên (@Model.Hlvs.Count PT)</div>
+            <div class="card-title-lg">Đội ngũ Huấn luyện viên (@Model.Hlvs.Count HLV)</div>
             <div style="font-size:13.5px; color:var(--text-sub);">Chọn HLV để xem hồ sơ chi tiết hoặc lọc lịch dạy</div>
         </div>
     </div>
@@ -99,7 +99,7 @@
 <div id="scheduleSectionAnchor" class="stats-card motion-card" style="padding:20px 22px;">
     <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
         <div>
-            <div class="card-title-lg">Lịch tập PT &amp; Lớp GroupX (@Model.LichTaps.Count buổi)</div>
+            <div class="card-title-lg">Lịch tập HLV &amp; Lớp GroupX (@Model.LichTaps.Count buổi)</div>
             <div style="font-size:13.5px; color:var(--text-sub);">Bấm vào từng thẻ buổi tập để xem chi tiết phòng, học viên và thao tác</div>
         </div>
         <input id="scheduleSearchInput" type="text" class="form-input" style="max-width:300px;" placeholder="🔍 Lọc tên lớp, HLV, phòng..." oninput="filterScheduleRows(this.value)" />
@@ -186,13 +186,13 @@
                     <div>
                         <h3 class="member-card-name">@l.TieuDe</h3>
                         <div class="member-card-pkg" style="margin-top:4px;">
-                            <span>HLV: @(l.TenHlv ?? "PT CLB")</span>
+                            <span>HLV: @(l.TenHlv ?? "HLV CLB")</span>
                             <span>@(l.TenHoiVien ?? "Lớp GroupX")</span>
                         </div>
                     </div>
 
                     <div class="member-card-footer">
-                        <span class="ml-mini-pill">@(l.MaHv.HasValue ? "PT 1-1" : "GroupX")</span>
+                        <span class="ml-mini-pill">@(l.MaHv.HasValue ? "HLV 1-1" : "GroupX")</span>
                         <button type="button" class="member-detail-trigger" onclick="event.stopPropagation(); openScheduleDetailFromCard(this.closest('.member-grid-card'))">
                             Xem chi tiết →
                         </button>
@@ -313,8 +313,8 @@
                 </form>
                 <button type="button" class="btn-outline-sm" onclick="editCurrentTrainerDetail()">✎ Sửa HLV</button>
             }
-            <button type="button" class="btn-outline-sm" onclick="filterScheduleByCurrentTrainer()">🔍 Lọc lịch của PT này</button>
-            <button type="button" class="btn-primary-orange" onclick="bookScheduleWithCurrentTrainer()">+ Đặt lịch với PT này</button>
+            <button type="button" class="btn-outline-sm" onclick="filterScheduleByCurrentTrainer()">🔍 Lọc lịch của HLV này</button>
+            <button type="button" class="btn-primary-orange" onclick="bookScheduleWithCurrentTrainer()">+ Đặt lịch với HLV này</button>
         </div>
     </div>
 </div>
@@ -353,7 +353,7 @@
 <div id="modalCreateSchedule" class="modal-backdrop" onclick="if (event.target === this) closeModal('modalCreateSchedule')">
     <div class="modal-box">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-            <h3 style="margin:0; font-family:var(--font-serif); font-size:22px;">Đặt Lịch tập PT / Lớp Mới</h3>
+            <h3 style="margin:0; font-family:var(--font-serif); font-size:22px;">Đặt Lịch tập HLV / Lớp Mới</h3>
             <button type="button" class="btn-outline-sm" onclick="closeModal('modalCreateSchedule')">✕</button>
         </div>
         <form asp-action="CreateSchedule" method="post" style="display:flex; flex-direction:column; gap:12px;">
@@ -362,7 +362,7 @@
                 <input name="TieuDe" class="form-input" placeholder="VD: Hypertrophy Pull Day 1-1" required />
             </div>
             <div>
-                <label style="font-size:13.5px; font-weight:700; display:block; margin-bottom:5px;">Chọn Huấn luyện viên (PT)</label>
+                <label style="font-size:13.5px; font-weight:700; display:block; margin-bottom:5px;">Chọn Huấn luyện viên</label>
                 <select id="createScheduleMaHlv" name="MaHlv" class="form-input">
                     @foreach (var h in Model.Hlvs)
                     {
@@ -388,7 +388,7 @@
                 <div>
                     <label style="font-size:13.5px; font-weight:700; display:block; margin-bottom:5px;">Khu vực / Phòng tập</label>
                     <select name="PhongTap" class="form-input">
-                        <option>Khu PT Tầng 2</option>
+                        <option value="Khu PT Tầng 2">Khu HLV Tầng 2</option>
                         <option>Khu Tạ &amp; Máy Tầng 1</option>
                         <option>Studio Yoga A</option>
                         <option>Studio Yoga B</option>

@@ -47,7 +47,7 @@ Khi chạy lần đầu, API sẽ tự khởi tạo bảng `tbTAIKHOAN` (mã hó
 | Vai trò | Tên đăng nhập | Mật khẩu | Quyền hạn |
 | :--- | :--- | :--- | :--- |
 | **Admin** | `admin` | `123456` | Toàn quyền quản trị 8 phân hệ, CRUD đầy đủ, ML.NET & ChatBoxAI Quản trị |
-| **Huấn luyện viên (PT)** | `hlv_hai` | `123456` | Trương Công Minh Hải — Xem học viên phụ trách, cập nhật lịch dạy & Trợ lý PT AI |
+| **Huấn luyện viên** | `hlv_hai` | `123456` | Trương Công Minh Hải — Xem học viên phụ trách, cập nhật lịch dạy & Trợ lý HLV AI |
 | **Hội viên (Khách hàng)** | `vinhquang` | `123456` | Hoàng Đình Vĩnh Quang — Xem thẻ, gia hạn gói, đặt lịch, Rewards & Trợ lý Cá nhân AI |
 
 *(Khách hàng mới cũng có thể tự tạo tài khoản qua trang **Đăng ký**).*

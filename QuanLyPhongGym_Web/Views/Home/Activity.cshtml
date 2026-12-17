@@ -8,7 +8,7 @@
     var zones = new[]
     {
         new { Name = "Khu Tạ & Máy Tầng 1", Keyword = "Khu Tạ", Img = "gym_hero_luxury.jpg", Desc = "Free Weight & Technogym" },
-        new { Name = "Phòng PT Cá Nhân", Keyword = "PT", Img = "pkg_vip.jpg", Desc = "Huấn luyện 1-1 chuyên sâu" },
+        new { Name = "Phòng HLV Cá Nhân", Keyword = "PT", Img = "pkg_vip.jpg", Desc = "Huấn luyện 1-1 chuyên sâu" },
         new { Name = "Cardio & Yoga Studio", Keyword = "Yoga", Img = "member_lifestyle_pilates.jpg", Desc = "Yoga Pilates & Recovery" },
         new { Name = "Sàn Boxing Zone", Keyword = "Boxing", Img = "zone_boxing.jpg", Desc = "Boxing, Muay Thai & HIIT" }
     };
@@ -67,7 +67,7 @@
                 </select>
                 <select name="khuVuc" class="form-input" style="flex:1; min-width:170px;">
                     <option>Khu Tạ &amp; Máy Tầng 1</option>
-                    <option>Phòng PT Cá Nhân</option>
+                    <option value="Phòng PT Cá Nhân">Phòng HLV Cá Nhân</option>
                     <option>Cardio &amp; Yoga Studio</option>
                     <option>Sàn Boxing Zone</option>
                 </select>
@@ -81,7 +81,7 @@
                     <img src="~/images/pt_coach_2.jpg" alt="AI Coach" class="trainer-avatar" />
                     <div>
                         <div class="card-title-lg">
-                            @(isTrainer ? "Trợ lý PT AI — Vertix Club" : isMember ? "Trợ lý Cá nhân AI — Vertix Club" : "ChatBoxAI Quản trị — Vertix Club")
+                            @(isTrainer ? "Trợ lý HLV AI — Vertix Club" : isMember ? "Trợ lý Cá nhân AI — Vertix Club" : "ChatBoxAI Quản trị — Vertix Club")
                         </div>
                         <div style="font-size:13px; color:var(--text-sub);">
                             @(isTrainer
@@ -172,7 +172,7 @@
 
         <div class="stats-card motion-card">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-                <div class="card-title-lg">Lịch PT &amp; GroupX hôm nay</div>
+                <div class="card-title-lg">Lịch HLV &amp; GroupX hôm nay</div>
                 <a asp-action="Trainers" class="btn-outline-sm">Quản lý lịch →</a>
             </div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">

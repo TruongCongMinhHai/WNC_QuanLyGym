@@ -23,7 +23,7 @@
         <div>
             <h1 class="overview-greeting" style="color:#ffffff;">Gói tập &amp; Dịch vụ Hội viên</h1>
             <p style="margin:6px 0 0; font-size:14.5px; color:rgba(255,255,255,0.9);">
-                @Model.GoiTaps.Count gói tập linh hoạt từ Sinh viên, Yoga, Boxing đến VIP PT 1-1
+                @Model.GoiTaps.Count gói tập linh hoạt từ Sinh viên, Yoga, Boxing đến VIP HLV 1-1
             </p>
         </div>
         @if (isAdmin)
@@ -72,7 +72,7 @@
                         <span class="badge-pill badge-gold">+@g.DiemThuong pts</span>
                     </div>
                     <div class="member-cover-meta">
-                        <span>@g.SoBuoiPt buổi PT</span>
+                        <span>@g.SoBuoiPt buổi HLV</span>
                         <span>@enrolledCount hội viên</span>
                     </div>
                 </div>
@@ -118,7 +118,7 @@
                 <div id="pkgDetailDays" class="member-stat-val">-</div>
             </div>
             <div class="member-stat-tile">
-                <div class="member-stat-label">Số buổi PT 1-1</div>
+                <div class="member-stat-label">Số buổi HLV 1-1</div>
                 <div id="pkgDetailPt" class="member-stat-val">-</div>
             </div>
             <div class="member-stat-tile">
@@ -206,7 +206,7 @@
                 <input id="pkgFormGia" name="Gia" type="number" min="1000" class="form-input" placeholder="Giá gói (VNĐ)" value="950000" required />
             </div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-                <input id="pkgFormSoBuoiPt" name="SoBuoiPt" type="number" min="0" class="form-input" placeholder="Số buổi PT" value="2" required />
+                <input id="pkgFormSoBuoiPt" name="SoBuoiPt" type="number" min="0" class="form-input" placeholder="Số buổi HLV" value="2" required />
                 <input id="pkgFormDiemThuong" name="DiemThuong" type="number" min="0" class="form-input" placeholder="Điểm thưởng" value="500" required />
             </div>
             <input id="pkgFormMoTa" name="MoTa" class="form-input" placeholder="Mô tả quyền lợi gói tập..." required />

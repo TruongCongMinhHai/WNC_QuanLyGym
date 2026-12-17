@@ -5,7 +5,7 @@
     var activeTier = hv.HangThanhVien is "Platinum" or "Gold" or "Silver" ? hv.HangThanhVien : "Silver";
     var rewardOffers = new[]
     {
-        new { Title = "1 buổi PT 1-1 chuyên sâu", Points = 1500, Img = "pkg_vip.jpg", RedeemTitle = "Đổi ưu đãi - 1 buổi PT 1-1 chuyên sâu" },
+        new { Title = "1 buổi HLV 1-1 chuyên sâu", Points = 1500, Img = "pkg_vip.jpg", RedeemTitle = "Đổi ưu đãi - 1 buổi HLV 1-1 chuyên sâu" },
         new { Title = "Voucher gia hạn 200K", Points = 2000, Img = "gym_hero_luxury.jpg", RedeemTitle = "Đổi ưu đãi - Voucher gia hạn 200K" },
         new { Title = "Combo Whey + Bình lắc", Points = 800, Img = "pkg_starter.jpg", RedeemTitle = "Đổi ưu đãi - Combo Whey + Bình lắc" },
         new { Title = "1 buổi Muay Thai / Boxing", Points = 1000, Img = "zone_boxing.jpg", RedeemTitle = "Đổi ưu đãi - 1 buổi Muay Thai / Boxing" },
@@ -68,11 +68,11 @@
         <div id="tier-Gold" class="tier-pane" style="display:@(activeTier == "Gold" ? "block" : "none"); font-size:14.5px; color:var(--text-sub); line-height:1.9;">
             <div>✓ Nhân <strong>1.5x điểm thưởng</strong> khi gia hạn</div>
             <div>✓ 2 vé tập thử miễn phí cho bạn bè / tháng</div>
-            <div>✓ Ưu tiên khung giờ vàng PT 17:00 – 20:00</div>
+            <div>✓ Ưu tiên khung giờ vàng HLV 17:00 – 20:00</div>
         </div>
         <div id="tier-Platinum" class="tier-pane" style="display:@(activeTier == "Platinum" ? "block" : "none"); font-size:14.5px; color:var(--text-sub); line-height:1.9;">
             <div>✓ Nhân đôi điểm (<strong>2x Points</strong>) mọi giao dịch</div>
-            <div>✓ Tặng 4 buổi PT chuyên sâu &amp; InBody / quý</div>
+            <div>✓ Tặng 4 buổi HLV chuyên sâu &amp; InBody / quý</div>
             <div>✓ Giảm 20% phụ kiện &amp; VIP Recovery Zone</div>
         </div>
     </div>
