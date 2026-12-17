@@ -41,7 +41,18 @@ dotnet run --project QuanLyPhongGym_API
 dotnet run --project QuanLyPhongGym_Web
 ```
 
-### 3. Cấu hình Gemini API Key (tùy chọn)
+### 3. Tài khoản đăng nhập mẫu (3 vai trò)
+Khi chạy lần đầu, API sẽ tự khởi tạo bảng `tbTAIKHOAN` (mã hóa PBKDF2) với 3 tài khoản demo (có nút điền nhanh trên trang Login):
+
+| Vai trò | Tên đăng nhập | Mật khẩu | Quyền hạn |
+| :--- | :--- | :--- | :--- |
+| **Admin** | `admin` | `123456` | Toàn quyền quản trị 8 phân hệ, CRUD đầy đủ & ML.NET |
+| **Huấn luyện viên (PT)** | `hlv_bao` | `123456` | Xem học viên phụ trách, quản lý & cập nhật trạng thái lịch dạy, ChatBoxAI |
+| **Hội viên (Khách hàng)** | `levanhai` | `123456` | Xem thẻ tập, đăng ký/gia hạn gói, đặt lịch tập, Check-in, Hóa đơn & Rewards cá nhân |
+
+*(Khách hàng mới cũng có thể tự tạo tài khoản qua trang **Đăng ký**).*
+
+### 4. Cấu hình Gemini API Key (tùy chọn)
 ChatBoxAI mặc định chạy **ML.NET Offline AI** không cần API key. Để kết hợp Gemini AI, bạn có thể chọn 1 trong 3 cách:
 - Nhập trực tiếp trên giao diện Web qua biểu tượng **Cài đặt** (lưu trên trình duyệt).
 - Đặt biến môi trường `GEMINI_API_KEY`.
