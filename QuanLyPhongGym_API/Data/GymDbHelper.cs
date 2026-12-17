@@ -59,7 +59,7 @@ public class GymDbHelper
             var sb = new SqlConnectionStringBuilder(connStr)
             {
                 InitialCatalog = "master",
-                ConnectTimeout = 1
+                ConnectTimeout = 4
             };
             sb.Remove("AttachDbFilename");
             using var conn = new SqlConnection(sb.ConnectionString);
@@ -150,6 +150,10 @@ public class GymDbHelper
                 using var cmd = new SqlCommand(createDbSql, masterConn);
                 cmd.Parameters.AddWithValue("@dbName", dbName);
                 await cmd.ExecuteNonQueryAsync();
+            }
+            else
+            {
+                await EnsureAttachDbFileExistsAsync(sb);
             }
 
             const string schemaSql = @"
@@ -248,14 +252,54 @@ public class GymDbHelper
             if (hasGoi == 0)
             {
                 await SeedInitialDataAsync();
+                await EnsureRichDemoDataAsync();
             }
-            await EnsureRichDemoDataAsync();
             _isInitialized = true;
         }
         finally
         {
             _initGate.Release();
         }
+    }
+
+    private static async Task EnsureAttachDbFileExistsAsync(SqlConnectionStringBuilder sb)
+    {
+        var attachPath = sb.AttachDBFilename;
+        if (string.IsNullOrWhiteSpace(attachPath)) return;
+
+        if (attachPath.Contains("|DataDirectory|", StringComparison.OrdinalIgnoreCase))
+        {
+            var dataDir = AppDomain.CurrentDomain.GetData("DataDirectory")?.ToString()
+                          ?? Path.Combine(AppContext.BaseDirectory, "App_Data");
+            attachPath = attachPath.Replace("|DataDirectory|", dataDir, StringComparison.OrdinalIgnoreCase);
+        }
+
+        var fullPath = Path.GetFullPath(attachPath);
+        if (File.Exists(fullPath)) return;
+
+        var dir = Path.GetDirectoryName(fullPath);
+        if (!string.IsNullOrWhiteSpace(dir))
+            Directory.CreateDirectory(dir);
+
+        var masterSb = new SqlConnectionStringBuilder(sb.ConnectionString)
+        {
+            InitialCatalog = "master"
+        };
+        masterSb.Remove("AttachDbFilename");
+
+        var tempDbName = "dbQUANLYPHONGGYM_Init_" + Guid.NewGuid().ToString("N")[..8];
+        var escapedPath = fullPath.Replace("'", "''");
+
+        using var masterConn = new SqlConnection(masterSb.ConnectionString);
+        await masterConn.OpenAsync();
+
+        var createSql = $@"
+            CREATE DATABASE [{tempDbName}]
+            ON (NAME = N'dbQUANLYPHONGGYM', FILENAME = N'{escapedPath}');
+            ALTER DATABASE [{tempDbName}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
+            EXEC sp_detach_db N'{tempDbName}', 'true';";
+        using var cmd = new SqlCommand(createSql, masterConn);
+        await cmd.ExecuteNonQueryAsync();
     }
 
     private async Task EnsureRichDemoDataAsync()
@@ -565,12 +609,54 @@ public class GymDbHelper
 
     public async Task<HoiVien?> GetHoiVienByIdAsync(int maHv)
     {
-        var all = await GetAllHoiVienAsync();
-        return all.FirstOrDefault(h => h.MaHv == maHv);
+        const string sql = @"
+            SELECT hv.*,
+                   g.TENGOI,
+                   hlv.HOTEN AS TENHLV,
+                   ISNULL((SELECT COUNT(*) FROM dbo.tbCHECKIN c WHERE c.MAHV = hv.MAHV AND c.THOI_GIAN >= DATEADD(DAY, -30, GETDATE())), 0) AS SO_BUOI_30,
+                   ISNULL((SELECT DATEDIFF(DAY, MAX(c.THOI_GIAN), GETDATE()) FROM dbo.tbCHECKIN c WHERE c.MAHV = hv.MAHV), 30) AS NGAY_CHUA_TAP
+            FROM dbo.tbHOIVIEN hv
+            LEFT JOIN dbo.tbGOITAP g ON hv.MAGOI_HIEN_TAI = g.MAGOI
+            LEFT JOIN dbo.tbHLV hlv ON hv.MAHLV = hlv.MAHLV
+            WHERE hv.MAHV = @id";
+        var dt = await GetDataTableAsync(sql, new SqlParameter("@id", maHv));
+        if (dt.Rows.Count == 0) return null;
+
+        var r = dt.Rows[0];
+        return new HoiVien
+        {
+            MaHv = Convert.ToInt32(r["MAHV"]),
+            HoTen = r["HOTEN"].ToString() ?? "",
+            Sdt = r["SDT"].ToString() ?? "",
+            Email = r["EMAIL"]?.ToString() ?? "",
+            GioiTinh = r["GIOITINH"]?.ToString() ?? "Nam",
+            NgayHetHan = r["NGAY_HET_HAN"] == DBNull.Value ? null : Convert.ToDateTime(r["NGAY_HET_HAN"]),
+            MaGoiHienTai = r["MAGOI_HIEN_TAI"] == DBNull.Value ? null : Convert.ToInt32(r["MAGOI_HIEN_TAI"]),
+            TenGoi = r["TENGOI"]?.ToString(),
+            MaHlv = r["MAHLV"] == DBNull.Value ? null : Convert.ToInt32(r["MAHLV"]),
+            TenHlv = r["TENHLV"]?.ToString(),
+            DiemTichLuy = Convert.ToInt32(r["DIEM_TICH_LUY"]),
+            HangThanhVien = r["HANG_THANH_VIEN"]?.ToString() ?? "Silver",
+            MaThe = r["MA_THE"]?.ToString() ?? "",
+            ThamNienThang = Convert.ToInt32(r["THAM_NIEN_THANG"]),
+            TrangThai = r["TRANGTHAI"]?.ToString() ?? "Hoạt động",
+            SoBuoi30Ngay = Convert.ToInt32(r["SO_BUOI_30"]),
+            SoNgayChuaTap = Math.Max(0, Convert.ToInt32(r["NGAY_CHUA_TAP"]))
+        };
     }
 
     public async Task<int> InsertHoiVienAsync(HoiVien hv)
     {
+        int defaultDays = 30;
+        if (!hv.NgayHetHan.HasValue && hv.MaGoiHienTai.HasValue)
+        {
+            var pkgDays = await ExecuteScalarAsync(
+                "SELECT THOIHAN_NGAY FROM dbo.tbGOITAP WHERE MAGOI = @g",
+                new SqlParameter("@g", hv.MaGoiHienTai.Value));
+            if (pkgDays != null && pkgDays != DBNull.Value)
+                defaultDays = Math.Max(1, Convert.ToInt32(pkgDays));
+        }
+
         hv.MaHv = Convert.ToInt32(await ExecuteScalarAsync("SELECT ISNULL(MAX(MAHV), 0) + 1 FROM dbo.tbHOIVIEN"));
         if (string.IsNullOrWhiteSpace(hv.MaThe))
         {
@@ -585,7 +671,7 @@ public class GymDbHelper
             new SqlParameter("@sdt", hv.Sdt),
             new SqlParameter("@email", hv.Email),
             new SqlParameter("@gt", hv.GioiTinh),
-            new SqlParameter("@hetHan", (object?)hv.NgayHetHan ?? DateTime.Today.AddDays(30)),
+            new SqlParameter("@hetHan", (object?)hv.NgayHetHan ?? DateTime.Today.AddDays(defaultDays)),
             new SqlParameter("@maGoi", (object?)hv.MaGoiHienTai ?? DBNull.Value),
             new SqlParameter("@maHlv", (object?)hv.MaHlv ?? DBNull.Value),
             new SqlParameter("@diem", hv.DiemTichLuy),
@@ -601,6 +687,7 @@ public class GymDbHelper
         const string sql = @"
             UPDATE dbo.tbHOIVIEN
             SET HOTEN=@ten, SDT=@sdt, EMAIL=@email, GIOITINH=@gt,
+                NGAY_HET_HAN=ISNULL(@hetHan, NGAY_HET_HAN),
                 MAGOI_HIEN_TAI=@maGoi, MAHLV=@maHlv, HANG_THANH_VIEN=@hang, TRANGTHAI=@tt
             WHERE MAHV=@id";
         return await ExecuteNonQueryAsync(sql,
@@ -609,6 +696,7 @@ public class GymDbHelper
             new SqlParameter("@sdt", hv.Sdt),
             new SqlParameter("@email", hv.Email),
             new SqlParameter("@gt", hv.GioiTinh),
+            new SqlParameter("@hetHan", (object?)hv.NgayHetHan ?? DBNull.Value),
             new SqlParameter("@maGoi", (object?)hv.MaGoiHienTai ?? DBNull.Value),
             new SqlParameter("@maHlv", (object?)hv.MaHlv ?? DBNull.Value),
             new SqlParameter("@hang", hv.HangThanhVien),
@@ -617,38 +705,69 @@ public class GymDbHelper
 
     public async Task<int> DeleteHoiVienAsync(int maHv)
     {
-        await ExecuteNonQueryAsync("DELETE FROM dbo.tbLICHSUDIEM WHERE MAHV=@id", new SqlParameter("@id", maHv));
-        await ExecuteNonQueryAsync("DELETE FROM dbo.tbLICHTAP WHERE MAHV=@id", new SqlParameter("@id", maHv));
-        await ExecuteNonQueryAsync("DELETE FROM dbo.tbCHECKIN WHERE MAHV=@id", new SqlParameter("@id", maHv));
-        await ExecuteNonQueryAsync("DELETE FROM dbo.tbHOADON WHERE MAHV=@id", new SqlParameter("@id", maHv));
-        await ExecuteNonQueryAsync("DELETE FROM dbo.tbDANGKYGOI WHERE MAHV=@id", new SqlParameter("@id", maHv));
-        return await ExecuteNonQueryAsync("DELETE FROM dbo.tbHOIVIEN WHERE MAHV=@id", new SqlParameter("@id", maHv));
+        await EnsureReadyAsync();
+        using var conn = GetConnection();
+        await conn.OpenAsync();
+        using var tx = conn.BeginTransaction();
+        try
+        {
+            await ExecuteNonQueryTxAsync(conn, tx, "DELETE FROM dbo.tbLICHSUDIEM WHERE MAHV=@id", new SqlParameter("@id", maHv));
+            await ExecuteNonQueryTxAsync(conn, tx, "DELETE FROM dbo.tbLICHTAP WHERE MAHV=@id", new SqlParameter("@id", maHv));
+            await ExecuteNonQueryTxAsync(conn, tx, "DELETE FROM dbo.tbCHECKIN WHERE MAHV=@id", new SqlParameter("@id", maHv));
+            await ExecuteNonQueryTxAsync(conn, tx, "DELETE FROM dbo.tbHOADON WHERE MAHV=@id", new SqlParameter("@id", maHv));
+            await ExecuteNonQueryTxAsync(conn, tx, "DELETE FROM dbo.tbDANGKYGOI WHERE MAHV=@id", new SqlParameter("@id", maHv));
+            var rows = await ExecuteNonQueryTxAsync(conn, tx, "DELETE FROM dbo.tbHOIVIEN WHERE MAHV=@id", new SqlParameter("@id", maHv));
+            await tx.CommitAsync();
+            return rows;
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            throw;
+        }
     }
 
     public async Task<bool> CheckInAsync(int maHv, string khuVuc, string ghiChu = "Check-in tại quầy")
     {
-        var exists = Convert.ToInt32(await ExecuteScalarAsync("SELECT COUNT(*) FROM dbo.tbHOIVIEN WHERE MAHV=@id", new SqlParameter("@id", maHv)));
-        if (exists == 0) return false;
+        await EnsureReadyAsync();
+        using var conn = GetConnection();
+        await conn.OpenAsync();
+        using var tx = conn.BeginTransaction();
+        try
+        {
+            var exists = Convert.ToInt32(await ExecuteScalarTxAsync(conn, tx, "SELECT COUNT(*) FROM dbo.tbHOIVIEN WHERE MAHV=@id", new SqlParameter("@id", maHv)));
+            if (exists == 0)
+            {
+                await tx.RollbackAsync();
+                return false;
+            }
 
-        var newId = Convert.ToInt32(await ExecuteScalarAsync("SELECT ISNULL(MAX(MACHECKIN), 0) + 1 FROM dbo.tbCHECKIN"));
-        await ExecuteNonQueryAsync(
-            "INSERT INTO dbo.tbCHECKIN (MACHECKIN, MAHV, THOI_GIAN, KHU_VUC, GHI_CHU) VALUES (@id, @hv, GETDATE(), @kv, @gc)",
-            new SqlParameter("@id", newId),
-            new SqlParameter("@hv", maHv),
-            new SqlParameter("@kv", khuVuc),
-            new SqlParameter("@gc", ghiChu));
+            var newId = Convert.ToInt32(await ExecuteScalarTxAsync(conn, tx, "SELECT ISNULL(MAX(MACHECKIN), 0) + 1 FROM dbo.tbCHECKIN"));
+            await ExecuteNonQueryTxAsync(conn, tx,
+                "INSERT INTO dbo.tbCHECKIN (MACHECKIN, MAHV, THOI_GIAN, KHU_VUC, GHI_CHU) VALUES (@id, @hv, GETDATE(), @kv, @gc)",
+                new SqlParameter("@id", newId),
+                new SqlParameter("@hv", maHv),
+                new SqlParameter("@kv", khuVuc),
+                new SqlParameter("@gc", ghiChu));
 
-        await ExecuteNonQueryAsync("UPDATE dbo.tbHOIVIEN SET DIEM_TICH_LUY = DIEM_TICH_LUY + 50 WHERE MAHV=@hv", new SqlParameter("@hv", maHv));
+            await ExecuteNonQueryTxAsync(conn, tx, "UPDATE dbo.tbHOIVIEN SET DIEM_TICH_LUY = DIEM_TICH_LUY + 50 WHERE MAHV=@hv", new SqlParameter("@hv", maHv));
 
-        var ptId = Convert.ToInt32(await ExecuteScalarAsync("SELECT ISNULL(MAX(MADIEM), 0) + 1 FROM dbo.tbLICHSUDIEM"));
-        await ExecuteNonQueryAsync(
-            "INSERT INTO dbo.tbLICHSUDIEM (MADIEM, MAHV, TIEUDE, NGAY_GD, SO_DIEM, LOAI_GD) VALUES (@id, @hv, @td, @ngay, 50, 'EARN')",
-            new SqlParameter("@id", ptId),
-            new SqlParameter("@hv", maHv),
-            new SqlParameter("@td", $"Check-in • {khuVuc}"),
-            new SqlParameter("@ngay", DateTime.Now.ToString("dd/MM/yyyy HH:mm")));
+            var ptId = Convert.ToInt32(await ExecuteScalarTxAsync(conn, tx, "SELECT ISNULL(MAX(MADIEM), 0) + 1 FROM dbo.tbLICHSUDIEM"));
+            await ExecuteNonQueryTxAsync(conn, tx,
+                "INSERT INTO dbo.tbLICHSUDIEM (MADIEM, MAHV, TIEUDE, NGAY_GD, SO_DIEM, LOAI_GD) VALUES (@id, @hv, @td, @ngay, 50, 'EARN')",
+                new SqlParameter("@id", ptId),
+                new SqlParameter("@hv", maHv),
+                new SqlParameter("@td", $"Check-in • {khuVuc}"),
+                new SqlParameter("@ngay", DateTime.Now.ToString("dd/MM/yyyy HH:mm")));
 
-        return true;
+            await tx.CommitAsync();
+            return true;
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            throw;
+        }
     }
 
     public async Task<bool> DangKyGiaHanGoiAsync(DangKyGoiRequest req)
@@ -658,76 +777,152 @@ public class GymDbHelper
         var hv = await GetHoiVienByIdAsync(req.MaHv);
         if (goi == null || hv == null) return false;
 
-        var startDate = (hv.NgayHetHan.HasValue && hv.NgayHetHan.Value > DateTime.Today) ? hv.NgayHetHan.Value : DateTime.Today;
+        var startDate = (hv.NgayHetHan.HasValue && hv.NgayHetHan.Value.Date > DateTime.Today) ? hv.NgayHetHan.Value.Date : DateTime.Today;
         var newEndDate = startDate.AddDays(goi.ThoiHanNgay);
-        string newTier = goi.MaGoi switch
+
+        // Nâng hạng theo giá trị gói, không bao giờ làm tụt hạng hiện tại của hội viên
+        int currentRank = GetTierRank(hv.HangThanhVien);
+        int packageRank = goi.Gia >= 6_000_000m ? 3 : goi.Gia >= 3_500_000m ? 2 : 1;
+        string newTier = Math.Max(currentRank, packageRank) switch
         {
-            4 => "Platinum",
-            3 => "Gold",
-            _ => hv.HangThanhVien
+            3 => "Platinum",
+            2 => "Gold",
+            _ => "Silver"
         };
 
-        await ExecuteNonQueryAsync(
-            "UPDATE dbo.tbHOIVIEN SET MAGOI_HIEN_TAI=@g, NGAY_HET_HAN=@hh, DIEM_TICH_LUY=DIEM_TICH_LUY+@d, HANG_THANH_VIEN=@hang, TRANGTHAI=N'Hoạt động' WHERE MAHV=@hv",
-            new SqlParameter("@g", goi.MaGoi),
-            new SqlParameter("@hh", newEndDate),
-            new SqlParameter("@d", goi.DiemThuong),
-            new SqlParameter("@hang", newTier),
-            new SqlParameter("@hv", hv.MaHv));
+        // Áp dụng hệ số nhân điểm Loyalty theo hạng thành viên (Gold 1.5x, Platinum 2x)
+        double multiplier = newTier switch
+        {
+            "Platinum" => 2.0,
+            "Gold" => 1.5,
+            _ => 1.0
+        };
+        int earnedPoints = (int)Math.Round(goi.DiemThuong * multiplier);
+        string bonusNote = multiplier > 1.0 ? $" ({multiplier:0.#}x {newTier})" : "";
 
-        int dkId = Convert.ToInt32(await ExecuteScalarAsync("SELECT ISNULL(MAX(MADK), 0) + 1 FROM dbo.tbDANGKYGOI"));
-        await ExecuteNonQueryAsync(
-            "INSERT INTO dbo.tbDANGKYGOI (MADK, MAHV, MAGOI, NGAY_BAT_DAU, NGAY_KET_THUC, TONG_TIEN, TRANGTHAI) VALUES (@id, @hv, @g, @bd, @kt, @tien, N'Đang hiệu lực')",
-            new SqlParameter("@id", dkId),
-            new SqlParameter("@hv", hv.MaHv),
-            new SqlParameter("@g", goi.MaGoi),
-            new SqlParameter("@bd", DateTime.Today),
-            new SqlParameter("@kt", newEndDate),
-            new SqlParameter("@tien", goi.Gia));
+        await EnsureReadyAsync();
+        using var conn = GetConnection();
+        await conn.OpenAsync();
+        using var tx = conn.BeginTransaction();
+        try
+        {
+            await ExecuteNonQueryTxAsync(conn, tx,
+                "UPDATE dbo.tbHOIVIEN SET MAGOI_HIEN_TAI=@g, NGAY_HET_HAN=@hh, DIEM_TICH_LUY=DIEM_TICH_LUY+@d, HANG_THANH_VIEN=@hang, TRANGTHAI=N'Hoạt động' WHERE MAHV=@hv",
+                new SqlParameter("@g", goi.MaGoi),
+                new SqlParameter("@hh", newEndDate),
+                new SqlParameter("@d", earnedPoints),
+                new SqlParameter("@hang", newTier),
+                new SqlParameter("@hv", hv.MaHv));
 
-        int hdId = Convert.ToInt32(await ExecuteScalarAsync("SELECT ISNULL(MAX(MAHD), 0) + 1 FROM dbo.tbHOADON"));
-        await ExecuteNonQueryAsync(
-            "INSERT INTO dbo.tbHOADON (MAHD, MAHV, LOAI_GD, SO_TIEN, NGAY_TT, THANG_NAM, PHUONG_THUC) VALUES (@id, @hv, @loai, @tien, GETDATE(), @ym, @pt)",
-            new SqlParameter("@id", hdId),
-            new SqlParameter("@hv", hv.MaHv),
-            new SqlParameter("@loai", $"Đăng ký / Gia hạn {goi.TenGoi}"),
-            new SqlParameter("@tien", goi.Gia),
-            new SqlParameter("@ym", DateTime.Now.ToString("yyyy-MM")),
-            new SqlParameter("@pt", req.PhuongThuc));
+            int dkId = Convert.ToInt32(await ExecuteScalarTxAsync(conn, tx, "SELECT ISNULL(MAX(MADK), 0) + 1 FROM dbo.tbDANGKYGOI"));
+            await ExecuteNonQueryTxAsync(conn, tx,
+                "INSERT INTO dbo.tbDANGKYGOI (MADK, MAHV, MAGOI, NGAY_BAT_DAU, NGAY_KET_THUC, TONG_TIEN, TRANGTHAI) VALUES (@id, @hv, @g, @bd, @kt, @tien, N'Đang hiệu lực')",
+                new SqlParameter("@id", dkId),
+                new SqlParameter("@hv", hv.MaHv),
+                new SqlParameter("@g", goi.MaGoi),
+                new SqlParameter("@bd", startDate),
+                new SqlParameter("@kt", newEndDate),
+                new SqlParameter("@tien", goi.Gia));
 
-        int ptId = Convert.ToInt32(await ExecuteScalarAsync("SELECT ISNULL(MAX(MADIEM), 0) + 1 FROM dbo.tbLICHSUDIEM"));
-        await ExecuteNonQueryAsync(
-            "INSERT INTO dbo.tbLICHSUDIEM (MADIEM, MAHV, TIEUDE, NGAY_GD, SO_DIEM, LOAI_GD) VALUES (@id, @hv, @td, @ngay, @diem, 'EARN')",
-            new SqlParameter("@id", ptId),
-            new SqlParameter("@hv", hv.MaHv),
-            new SqlParameter("@td", $"Thưởng {goi.TenGoi}"),
-            new SqlParameter("@ngay", DateTime.Now.ToString("dd/MM/yyyy")),
-            new SqlParameter("@diem", goi.DiemThuong));
+            int hdId = Convert.ToInt32(await ExecuteScalarTxAsync(conn, tx, "SELECT ISNULL(MAX(MAHD), 0) + 1 FROM dbo.tbHOADON"));
+            await ExecuteNonQueryTxAsync(conn, tx,
+                "INSERT INTO dbo.tbHOADON (MAHD, MAHV, LOAI_GD, SO_TIEN, NGAY_TT, THANG_NAM, PHUONG_THUC) VALUES (@id, @hv, @loai, @tien, GETDATE(), @ym, @pt)",
+                new SqlParameter("@id", hdId),
+                new SqlParameter("@hv", hv.MaHv),
+                new SqlParameter("@loai", $"Đăng ký / Gia hạn {goi.TenGoi}"),
+                new SqlParameter("@tien", goi.Gia),
+                new SqlParameter("@ym", DateTime.Now.ToString("yyyy-MM")),
+                new SqlParameter("@pt", string.IsNullOrWhiteSpace(req.PhuongThuc) ? "Chuyển khoản" : req.PhuongThuc));
 
-        return true;
+            int ptId = Convert.ToInt32(await ExecuteScalarTxAsync(conn, tx, "SELECT ISNULL(MAX(MADIEM), 0) + 1 FROM dbo.tbLICHSUDIEM"));
+            await ExecuteNonQueryTxAsync(conn, tx,
+                "INSERT INTO dbo.tbLICHSUDIEM (MADIEM, MAHV, TIEUDE, NGAY_GD, SO_DIEM, LOAI_GD) VALUES (@id, @hv, @td, @ngay, @diem, 'EARN')",
+                new SqlParameter("@id", ptId),
+                new SqlParameter("@hv", hv.MaHv),
+                new SqlParameter("@td", $"Thưởng {goi.TenGoi}{bonusNote}"),
+                new SqlParameter("@ngay", DateTime.Now.ToString("dd/MM/yyyy")),
+                new SqlParameter("@diem", earnedPoints));
+
+            await tx.CommitAsync();
+            return true;
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            throw;
+        }
     }
 
     public async Task<(bool Ok, string Message, int RemainingPoints)> DoiDiemAsync(DoiDiemRequest req)
     {
         if (req.SoDiem <= 0) return (false, "Số điểm đổi phải lớn hơn 0.", 0);
-        var hv = await GetHoiVienByIdAsync(req.MaHv);
-        if (hv == null) return (false, "Không tìm thấy hội viên.", 0);
-        if (hv.DiemTichLuy < req.SoDiem) return (false, $"Số điểm hiện có ({hv.DiemTichLuy:N0}) không đủ.", hv.DiemTichLuy);
+        if (string.IsNullOrWhiteSpace(req.TieuDe)) req.TieuDe = "Đổi quà / Buổi tập PT";
 
-        await ExecuteNonQueryAsync("UPDATE dbo.tbHOIVIEN SET DIEM_TICH_LUY = DIEM_TICH_LUY - @d WHERE MAHV=@hv",
-            new SqlParameter("@d", req.SoDiem),
-            new SqlParameter("@hv", hv.MaHv));
+        await EnsureReadyAsync();
+        using var conn = GetConnection();
+        await conn.OpenAsync();
+        using var tx = conn.BeginTransaction();
+        try
+        {
+            var currentObj = await ExecuteScalarTxAsync(conn, tx,
+                "SELECT DIEM_TICH_LUY FROM dbo.tbHOIVIEN WHERE MAHV=@hv",
+                new SqlParameter("@hv", req.MaHv));
+            if (currentObj == null || currentObj == DBNull.Value)
+            {
+                await tx.RollbackAsync();
+                return (false, "Không tìm thấy hội viên.", 0);
+            }
 
-        int ptId = Convert.ToInt32(await ExecuteScalarAsync("SELECT ISNULL(MAX(MADIEM), 0) + 1 FROM dbo.tbLICHSUDIEM"));
-        await ExecuteNonQueryAsync(
-            "INSERT INTO dbo.tbLICHSUDIEM (MADIEM, MAHV, TIEUDE, NGAY_GD, SO_DIEM, LOAI_GD) VALUES (@id, @hv, @td, @ngay, @diem, 'REDEEM')",
-            new SqlParameter("@id", ptId),
-            new SqlParameter("@hv", hv.MaHv),
-            new SqlParameter("@td", req.TieuDe),
-            new SqlParameter("@ngay", DateTime.Now.ToString("dd/MM/yyyy")),
-            new SqlParameter("@diem", -req.SoDiem));
+            int currentPoints = Convert.ToInt32(currentObj);
+            var affected = await ExecuteNonQueryTxAsync(conn, tx,
+                "UPDATE dbo.tbHOIVIEN SET DIEM_TICH_LUY = DIEM_TICH_LUY - @d WHERE MAHV=@hv AND DIEM_TICH_LUY >= @d",
+                new SqlParameter("@d", req.SoDiem),
+                new SqlParameter("@hv", req.MaHv));
 
-        return (true, $"Đổi thành công '{req.TieuDe}' (-{req.SoDiem:N0} điểm)!", hv.DiemTichLuy - req.SoDiem);
+            if (affected == 0)
+            {
+                await tx.RollbackAsync();
+                return (false, $"Số điểm hiện có ({currentPoints:N0}) không đủ.", currentPoints);
+            }
+
+            int ptId = Convert.ToInt32(await ExecuteScalarTxAsync(conn, tx, "SELECT ISNULL(MAX(MADIEM), 0) + 1 FROM dbo.tbLICHSUDIEM"));
+            await ExecuteNonQueryTxAsync(conn, tx,
+                "INSERT INTO dbo.tbLICHSUDIEM (MADIEM, MAHV, TIEUDE, NGAY_GD, SO_DIEM, LOAI_GD) VALUES (@id, @hv, @td, @ngay, @diem, 'REDEEM')",
+                new SqlParameter("@id", ptId),
+                new SqlParameter("@hv", req.MaHv),
+                new SqlParameter("@td", req.TieuDe.Trim()),
+                new SqlParameter("@ngay", DateTime.Now.ToString("dd/MM/yyyy")),
+                new SqlParameter("@diem", -req.SoDiem));
+
+            await tx.CommitAsync();
+            return (true, $"Đổi thành công '{req.TieuDe.Trim()}' (-{req.SoDiem:N0} điểm)!", currentPoints - req.SoDiem);
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            throw;
+        }
+    }
+
+    private static int GetTierRank(string? tier) => tier?.Trim().ToLowerInvariant() switch
+    {
+        "platinum" => 3,
+        "gold" => 2,
+        _ => 1
+    };
+
+    private static async Task<int> ExecuteNonQueryTxAsync(SqlConnection conn, SqlTransaction tx, string sql, params SqlParameter[] parameters)
+    {
+        using var cmd = new SqlCommand(sql, conn, tx);
+        if (parameters.Length > 0) cmd.Parameters.AddRange(parameters);
+        return await cmd.ExecuteNonQueryAsync();
+    }
+
+    private static async Task<object?> ExecuteScalarTxAsync(SqlConnection conn, SqlTransaction tx, string sql, params SqlParameter[] parameters)
+    {
+        using var cmd = new SqlCommand(sql, conn, tx);
+        if (parameters.Length > 0) cmd.Parameters.AddRange(parameters);
+        return await cmd.ExecuteScalarAsync();
     }
 
     public async Task<List<CheckInItem>> GetRecentCheckInsAsync(int limit = 20)
@@ -833,23 +1028,30 @@ public class GymDbHelper
     public async Task<List<MonthlyRevenuePoint>> GetMonthlyRevenueSeriesAsync()
     {
         const string sql = @"
-            SELECT THANG_NAM, SUM(SO_TIEN) AS DOANH_THU
-            FROM dbo.tbHOADON
-            GROUP BY THANG_NAM
-            ORDER BY THANG_NAM ASC";
+            SELECT hd.THANG_NAM,
+                   SUM(hd.SO_TIEN) AS DOANH_THU,
+                   ISNULL(ci.SO_CHECKIN, 0) AS SO_CHECKIN
+            FROM dbo.tbHOADON hd
+            LEFT JOIN (
+                SELECT FORMAT(THOI_GIAN, 'yyyy-MM') AS THANG_NAM, COUNT(*) AS SO_CHECKIN
+                FROM dbo.tbCHECKIN
+                GROUP BY FORMAT(THOI_GIAN, 'yyyy-MM')
+            ) ci ON hd.THANG_NAM = ci.THANG_NAM
+            GROUP BY hd.THANG_NAM, ci.SO_CHECKIN
+            ORDER BY hd.THANG_NAM ASC";
         var dt = await GetDataTableAsync(sql);
         var list = new List<MonthlyRevenuePoint>();
         foreach (DataRow r in dt.Rows)
         {
             var ym = r["THANG_NAM"].ToString() ?? "";
             var parts = ym.Split('-');
-            var label = parts.Length == 2 ? $"T{parts[1]}/{parts[0][2..]}" : ym;
+            var label = parts.Length == 2 && parts[0].Length >= 4 ? $"T{parts[1]}/{parts[0][2..]}" : ym;
             list.Add(new MonthlyRevenuePoint
             {
                 ThangNam = ym,
                 NhanThang = label,
                 DoanhThu = Convert.ToDecimal(r["DOANH_THU"]),
-                SoCheckIn = 18 + list.Count * 6
+                SoCheckIn = Convert.ToInt32(r["SO_CHECKIN"])
             });
         }
         return list;
@@ -887,25 +1089,29 @@ public class GymDbHelper
         return hd.MaHd;
     }
 
-    public async Task<DashboardOverviewDto> GetOverviewAsync()
+    public async Task<DashboardOverviewDto> GetOverviewAsync(List<HoiVien>? preloadedMembers = null)
     {
-        var members = await GetAllHoiVienAsync();
+        var members = preloadedMembers ?? await GetAllHoiVienAsync();
         var series = await GetMonthlyRevenueSeriesAsync();
-        var checkIns = await GetRecentCheckInsAsync(12);
-        var currentMonth = DateTime.Now.ToString("yyyy-MM");
-        var thisMonthRev = series.FirstOrDefault(s => s.ThangNam == currentMonth)?.DoanhThu
-                           ?? series.LastOrDefault()?.DoanhThu ?? 0m;
-        var prevRev = series.Count >= 2 ? series[^2].DoanhThu : thisMonthRev;
-        double growth = prevRev > 0 ? Math.Round((double)((thisMonthRev - prevRev) / prevRev) * 100.0, 1) : 12.5;
+        var checkIns = await GetRecentCheckInsAsync(40);
+        var todayCount = Convert.ToInt32(await ExecuteScalarAsync(
+            "SELECT COUNT(*) FROM dbo.tbCHECKIN WHERE THOI_GIAN >= CAST(GETDATE() AS DATE) AND THOI_GIAN < DATEADD(DAY, 1, CAST(GETDATE() AS DATE))"));
 
-        int todayCount = checkIns.Count(c => c.ThoiGian.Date == DateTime.Today);
+        var currentMonth = DateTime.Now.ToString("yyyy-MM");
+        int currentIdx = series.FindIndex(s => s.ThangNam == currentMonth);
+        if (currentIdx < 0) currentIdx = series.Count - 1;
+
+        var thisMonthRev = currentIdx >= 0 ? series[currentIdx].DoanhThu : 0m;
+        var prevRev = currentIdx > 0 ? series[currentIdx - 1].DoanhThu : thisMonthRev;
+        double growth = prevRev > 0 ? Math.Round((double)((thisMonthRev - prevRev) / prevRev) * 100.0, 1) : 0.0;
+
         return new DashboardOverviewDto
         {
             TongHoiVien = members.Count,
-            HoiVienHoatDong = members.Count(m => m.TrangThai != "Hết hạn"),
-            CheckInHomNay = Math.Max(todayCount, 6),
+            HoiVienHoatDong = members.Count(m => m.TrangThai != "Hết hạn" && (!m.NgayHetHan.HasValue || m.NgayHetHan.Value.Date >= DateTime.Today)),
+            CheckInHomNay = todayCount,
             DoanhThuThangNay = thisMonthRev,
-            SapHetHanCount = members.Count(m => m.NgayHetHan.HasValue && (m.NgayHetHan.Value - DateTime.Today).TotalDays <= 10),
+            SapHetHanCount = members.Count(m => m.NgayHetHan.HasValue && (m.NgayHetHan.Value.Date - DateTime.Today).TotalDays is >= 0 and <= 10),
             TiLeTangTruong = growth,
             BieuDoDoanhThu = series,
             HoatDongGanDay = checkIns

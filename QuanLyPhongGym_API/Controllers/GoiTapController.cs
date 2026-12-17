@@ -22,9 +22,11 @@ public class GoiTapController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Upsert([FromBody] GoiTap goiTap)
     {
-        if (string.IsNullOrWhiteSpace(goiTap.TenGoi) || goiTap.Gia <= 0)
-            return BadRequest("Tên gói và giá gói phải hợp lệ.");
-        await _db.UpsertGoiTapAsync(goiTap);
+        if (string.IsNullOrWhiteSpace(goiTap.TenGoi) || goiTap.Gia <= 0 || goiTap.ThoiHanNgay <= 0 || goiTap.SoBuoiPt < 0 || goiTap.DiemThuong < 0)
+            return BadRequest("Tên gói, thời hạn (>0), giá (>0), số buổi PT và điểm thưởng phải hợp lệ.");
+        var rows = await _db.UpsertGoiTapAsync(goiTap);
+        if (rows == 0)
+            return NotFound("Không tìm thấy gói tập cần cập nhật.");
         return Ok(goiTap);
     }
 

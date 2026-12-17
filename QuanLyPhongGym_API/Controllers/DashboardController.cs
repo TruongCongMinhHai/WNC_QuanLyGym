@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.SqlClient;
 using QuanLyPhongGym_API.Data;
 using QuanLyPhongGym_API.Models;
 
@@ -38,10 +39,17 @@ public class DashboardController : ControllerBase
     [HttpPost("lichtap")]
     public async Task<ActionResult> CreateLichTap([FromBody] LichTapItem item)
     {
-        if (string.IsNullOrWhiteSpace(item.TieuDe) || item.MaHlv <= 0)
-            return BadRequest("Vui lòng nhập tiêu đề buổi tập và chọn HLV.");
-        var id = await _db.InsertLichTapAsync(item);
-        return Ok(new { message = "Đã thêm lịch tập mới!", maLich = id });
+        if (string.IsNullOrWhiteSpace(item.TieuDe) || item.MaHlv <= 0 || string.IsNullOrWhiteSpace(item.ThoiGian))
+            return BadRequest("Vui lòng nhập tiêu đề, thời gian buổi tập và chọn HLV.");
+        try
+        {
+            var id = await _db.InsertLichTapAsync(item);
+            return Ok(new { message = "Đã thêm lịch tập mới!", maLich = id });
+        }
+        catch (SqlException ex) when (ex.Number == 547)
+        {
+            return BadRequest("Huấn luyện viên hoặc hội viên được chọn không tồn tại.");
+        }
     }
 
     [HttpPost("hoadon")]
@@ -49,7 +57,14 @@ public class DashboardController : ControllerBase
     {
         if (hd.MaHv <= 0 || hd.SoTien <= 0 || string.IsNullOrWhiteSpace(hd.LoaiGd))
             return BadRequest("Thông tin hóa đơn không hợp lệ.");
-        var id = await _db.InsertHoaDonAsync(hd);
-        return Ok(new { message = "Đã lập hóa đơn mới!", maHd = id });
+        try
+        {
+            var id = await _db.InsertHoaDonAsync(hd);
+            return Ok(new { message = "Đã lập hóa đơn mới!", maHd = id });
+        }
+        catch (SqlException ex) when (ex.Number == 547)
+        {
+            return BadRequest("Hội viên thanh toán không tồn tại.");
+        }
     }
 }

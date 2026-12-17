@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.SqlClient;
 using QuanLyPhongGym_API.Data;
 using QuanLyPhongGym_API.Models;
 
@@ -31,17 +32,33 @@ public class HoiVienController : ControllerBase
     {
         if (string.IsNullOrWhiteSpace(hv.HoTen) || string.IsNullOrWhiteSpace(hv.Sdt))
             return BadRequest("Vui lòng nhập họ tên và số điện thoại hội viên.");
-        var newId = await _db.InsertHoiVienAsync(hv);
-        var created = await _db.GetHoiVienByIdAsync(newId);
-        return CreatedAtAction(nameof(GetById), new { id = newId }, created);
+        try
+        {
+            var newId = await _db.InsertHoiVienAsync(hv);
+            var created = await _db.GetHoiVienByIdAsync(newId);
+            return CreatedAtAction(nameof(GetById), new { id = newId }, created);
+        }
+        catch (SqlException ex) when (ex.Number == 547)
+        {
+            return BadRequest("Gói tập hoặc huấn luyện viên được chọn không tồn tại.");
+        }
     }
 
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Update(int id, [FromBody] HoiVien hv)
     {
+        if (string.IsNullOrWhiteSpace(hv.HoTen) || string.IsNullOrWhiteSpace(hv.Sdt))
+            return BadRequest("Vui lòng nhập họ tên và số điện thoại hội viên.");
         hv.MaHv = id;
-        var rows = await _db.UpdateHoiVienAsync(hv);
-        return rows == 0 ? NotFound() : Ok(await _db.GetHoiVienByIdAsync(id));
+        try
+        {
+            var rows = await _db.UpdateHoiVienAsync(hv);
+            return rows == 0 ? NotFound() : Ok(await _db.GetHoiVienByIdAsync(id));
+        }
+        catch (SqlException ex) when (ex.Number == 547)
+        {
+            return BadRequest("Gói tập hoặc huấn luyện viên được chọn không tồn tại.");
+        }
     }
 
     [HttpDelete("{id:int}")]
