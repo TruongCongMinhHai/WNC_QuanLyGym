@@ -60,9 +60,11 @@ public class GymMlService
     {
         lock (_sync)
         {
+            bool trainedNow = false;
             if (_churnEngine == null || _intentEngine == null)
             {
                 TrainChurnAndIntentModels();
+                trainedNow = true;
             }
             if (_revenueEngine == null)
             {
@@ -75,6 +77,11 @@ public class GymMlService
                     }).ToList()
                     : DefaultRevenueTrainingData();
                 TrainRevenueModel(rows);
+                trainedNow = true;
+            }
+            if (trainedNow)
+            {
+                LastTrainedAt = DateTime.Now;
             }
 
             var memberResults = new List<MemberChurnResultDto>(members.Count);
@@ -122,11 +129,11 @@ public class GymMlService
 
             var nextIdx = Math.Max(1, series.Count + 1);
             var lastRev = series.LastOrDefault()?.DoanhThu ?? 30000000m;
-            var lastCi = series.LastOrDefault()?.SoCheckIn ?? 48;
+            var lastCi = series.LastOrDefault(s => s.SoCheckIn > 0)?.SoCheckIn ?? 30;
             var revPred = _revenueEngine!.Predict(new RevenueTrainingRow
             {
                 MonthIndex = nextIdx,
-                CheckInCount = lastCi + 6
+                CheckInCount = lastCi
             });
 
             decimal predictedRev = Math.Max(lastRev * 0.90m, Math.Round((decimal)revPred.PredictedRevenue * 100m) * 10000m);
@@ -154,6 +161,9 @@ public class GymMlService
                 return "GENERAL";
             EnsureBaseModels();
             var pred = _intentEngine!.Predict(new ChatIntentRow { Question = question.ToLowerInvariant() });
+            float maxScore = pred.Score is { Length: > 0 } ? pred.Score.Max() : 0f;
+            if (maxScore < 0.35f || string.IsNullOrWhiteSpace(pred.Intent))
+                return "GENERAL";
             return pred.Intent;
         }
     }
@@ -222,7 +232,9 @@ public class GymMlService
             new() { Question = "điểm thưởng tích lũy đổi quà gold member", Intent = "REWARDS_POINTS" },
             new() { Question = "cách nhận điểm rewards program ưu đãi", Intent = "REWARDS_POINTS" },
             new() { Question = "lịch tập tăng cơ giảm mỡ cho người mới", Intent = "WORKOUT_ADVICE" },
-            new() { Question = "chế độ ăn và tập gym bao nhiêu buổi một tuần", Intent = "WORKOUT_ADVICE" }
+            new() { Question = "chế độ ăn và tập gym bao nhiêu buổi một tuần", Intent = "WORKOUT_ADVICE" },
+            new() { Question = "xin chào bạn là ai có thể giúp gì cho tôi", Intent = "GENERAL" },
+            new() { Question = "tổng quan tình hình phòng gym hiện tại hôm nay", Intent = "GENERAL" }
         };
 
         var intentData = _ml.Data.LoadFromEnumerable(intentSamples);

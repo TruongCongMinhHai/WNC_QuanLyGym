@@ -42,7 +42,7 @@ public class GymAiChatService
         var packages = await _db.GetAllGoiTapAsync();
         var trainers = await _db.GetAllHlvAsync();
         var schedules = await _db.GetLichTapAsync();
-        var overview = await _db.GetOverviewAsync();
+        var overview = await _db.GetOverviewAsync(members);
         var mlSummary = _ml.Analyze(members, overview.BieuDoDoanhThu);
         var detectedIntent = _ml.ClassifyIntent(question);
 
@@ -52,9 +52,10 @@ public class GymAiChatService
                 ? _config["Gemini:ApiKey"]!.Trim()
                 : Environment.GetEnvironmentVariable("GEMINI_API_KEY"));
 
+        string? geminiFallbackNote = null;
         if (!string.IsNullOrWhiteSpace(apiKey))
         {
-            var geminiReply = await TryCallGeminiAsync(apiKey, question, overview, mlSummary, packages, trainers, schedules);
+            var (geminiReply, errorReason) = await TryCallGeminiAsync(apiKey, question, overview, mlSummary, packages, trainers, schedules);
             if (!string.IsNullOrWhiteSpace(geminiReply))
             {
                 return new ChatAskResponse
@@ -64,18 +65,21 @@ public class GymAiChatService
                     DetectedIntent = detectedIntent
                 };
             }
+            geminiFallbackNote = errorReason;
         }
 
         var offlineReply = BuildOfflineMlReply(detectedIntent, question, overview, mlSummary, packages, trainers, schedules);
         return new ChatAskResponse
         {
             Reply = offlineReply,
-            EngineUsed = "ML.NET Offline AI",
+            EngineUsed = string.IsNullOrWhiteSpace(geminiFallbackNote)
+                ? "ML.NET Offline AI"
+                : $"ML.NET Offline AI ({geminiFallbackNote})",
             DetectedIntent = detectedIntent
         };
     }
 
-    private async Task<string?> TryCallGeminiAsync(
+    private async Task<(string? Reply, string? ErrorReason)> TryCallGeminiAsync(
         string apiKey,
         string question,
         DashboardOverviewDto overview,
@@ -87,7 +91,7 @@ public class GymAiChatService
         try
         {
             var model = _config["Gemini:Model"] ?? "gemini-2.5-flash";
-            var url = $"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={Uri.EscapeDataString(apiKey)}";
+            var url = $"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent";
 
             var highRiskText = string.Join("; ", mlSummary.MemberPredictions
                 .Where(m => m.RiskLevel == "Cao")
@@ -119,20 +123,31 @@ public class GymAiChatService
                 }
             };
 
-            var resp = await _http.PostAsJsonAsync(url, payload);
-            if (!resp.IsSuccessStatusCode) return null;
+            using var request = new HttpRequestMessage(HttpMethod.Post, url)
+            {
+                Content = JsonContent.Create(payload)
+            };
+            request.Headers.Add("x-goog-api-key", apiKey);
+
+            using var resp = await _http.SendAsync(request);
+            if (!resp.IsSuccessStatusCode)
+                return (null, $"Gemini HTTP {(int)resp.StatusCode}");
 
             using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
             if (doc.RootElement.TryGetProperty("candidates", out var cands) && cands.GetArrayLength() > 0)
             {
                 var text = cands[0].GetProperty("content").GetProperty("parts")[0].GetProperty("text").GetString();
-                return text?.Trim();
+                return (text?.Trim(), null);
             }
-            return null;
+            return (null, "Gemini không trả về nội dung");
+        }
+        catch (TaskCanceledException)
+        {
+            return (null, "Gemini timeout");
         }
         catch
         {
-            return null;
+            return (null, "Không kết nối được Gemini");
         }
     }
 
