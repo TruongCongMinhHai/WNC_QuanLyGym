@@ -60,6 +60,10 @@ appsettings.*.Local.json
 !.vscode/launch.json
 !.vscode/extensions.json
 
+# Runtime LocalDB binary files (auto-created by API or imported from database/dbQUANLYPHONGGYM.sql)
+*.mdf
+*.ldf
+
 # OS files
 .DS_Store
 Thumbs.db
