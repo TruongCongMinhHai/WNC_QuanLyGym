@@ -188,3 +188,32 @@ public class ProgramPageVm : GymPageModel
     public HoiVienVm ActiveMember { get; set; } = new();
     public List<LichSuDiemVm> PointHistory { get; set; } = new();
 }
+
+public class LoginVm
+{
+    public string TenDangNhap { get; set; } = "";
+    public string MatKhau { get; set; } = "";
+    public string? ReturnUrl { get; set; }
+    public string? ErrorMessage { get; set; }
+}
+
+public class RegisterVm
+{
+    public string HoTen { get; set; } = "";
+    public string Sdt { get; set; } = "";
+    public string Email { get; set; } = "";
+    public string GioiTinh { get; set; } = "Nam";
+    public string TenDangNhap { get; set; } = "";
+    public string MatKhau { get; set; } = "";
+    public string? ErrorMessage { get; set; }
+}
+
+public class AuthUserVm
+{
+    public int MaTk { get; set; }
+    public string TenDangNhap { get; set; } = "";
+    public string HoTen { get; set; } = "";
+    public string VaiTro { get; set; } = "Member";
+    public int? MaHv { get; set; }
+    public int? MaHlv { get; set; }
+}

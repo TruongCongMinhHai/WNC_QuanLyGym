@@ -1,7 +1,8 @@
 @model QuanLyPhongGym_Web.Models.ManagePageVm
 @using System.Text.Json
 @{
-    ViewData["Title"] = "Hóa đơn & Tài chính";
+    ViewData["Title"] = User.IsInRole("Member") ? "Hóa đơn của tôi" : "Hóa đơn & Tài chính";
+    var isAdmin = User.IsInRole("Admin");
     decimal totalRev = Model.HoaDons.Sum(h => h.SoTien);
     var curYm = DateTime.Now.ToString("yyyy-MM");
     decimal thisMonthRev = Model.HoaDons.Where(h => h.ThangNam == curYm).Sum(h => h.SoTien);
@@ -42,7 +43,10 @@
         </div>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
             <a asp-action="Packages" class="btn-white-pill">💳 Gói tập</a>
-            <button type="button" class="btn-primary-orange" onclick="openModal('modalCreateInvoice')">+ Lập hóa đơn mới</button>
+            @if (isAdmin)
+            {
+                <button type="button" class="btn-primary-orange" onclick="openModal('modalCreateInvoice')">+ Lập hóa đơn mới</button>
+            }
         </div>
     </div>
 </div>

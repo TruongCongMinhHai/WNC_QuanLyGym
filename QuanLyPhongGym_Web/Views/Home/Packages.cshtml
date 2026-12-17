@@ -2,6 +2,8 @@
 @using System.Text.Json
 @{
     ViewData["Title"] = "Gói tập & Dịch vụ";
+    var isAdmin = User.IsInRole("Admin");
+    var isMember = User.IsInRole("Member");
     var pkgImages = new[]
     {
         "pkg_starter.jpg",
@@ -24,7 +26,10 @@
                 @Model.GoiTaps.Count gói tập linh hoạt từ Sinh viên, Yoga, Boxing đến VIP PT 1-1
             </p>
         </div>
-        <button type="button" class="btn-primary-orange" onclick="openAddPackageModal()">+ Thêm gói tập mới</button>
+        @if (isAdmin)
+        {
+            <button type="button" class="btn-primary-orange" onclick="openAddPackageModal()">+ Thêm gói tập mới</button>
+        }
     </div>
 </div>
 
@@ -134,9 +139,16 @@
         </div>
 
         <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
+            @if (isAdmin)
+            {
+                <form id="pkgDeleteForm" asp-action="DeletePackage" method="post" style="margin:0; margin-right:auto;" onsubmit="return confirm('Xóa gói tập này khỏi hệ thống?');">
+                    <input type="hidden" id="pkgDetailDeleteId" name="id" value="" />
+                    <button type="submit" class="btn-outline-sm" style="color:#dc2626; border-color:rgba(220,38,38,0.28);">Xóa gói</button>
+                </form>
+                <button type="button" class="btn-outline-sm" onclick="editCurrentPackageDetail()">✎ Sửa gói tập</button>
+            }
             <button type="button" class="btn-outline-sm" onclick="closeModal('modalPackageDetail')">Đóng</button>
-            <button type="button" class="btn-outline-sm" onclick="editCurrentPackageDetail()">✎ Sửa gói tập</button>
-            <button type="button" class="btn-primary-orange" onclick="enrollFromPackageDetail()">Đăng ký cho Hội viên →</button>
+            <button type="button" class="btn-primary-orange" onclick="enrollFromPackageDetail()">@(isMember ? "Đăng ký / Gia hạn gói này →" : "Đăng ký cho Hội viên →")</button>
         </div>
     </div>
 </div>

@@ -141,4 +141,77 @@ public class GymApiClient
         var err = (await resp.Content.ReadAsStringAsync()).Trim('"');
         return (false, string.IsNullOrWhiteSpace(err) ? "Thông tin hóa đơn không hợp lệ." : err);
     }
+
+    public async Task<(bool Ok, string Message)> DeleteGoiTapAsync(int id)
+    {
+        var resp = await _http.DeleteAsync($"api/GoiTap/{id}");
+        if (resp.IsSuccessStatusCode) return (true, "Đã xóa gói tập!");
+        var err = (await resp.Content.ReadAsStringAsync()).Trim('"');
+        return (false, string.IsNullOrWhiteSpace(err) ? "Không thể xóa gói tập." : err);
+    }
+
+    public async Task<(bool Ok, string Message)> SaveHlvAsync(HuanLuyenVienVm hlv)
+    {
+        var resp = await _http.PostAsJsonAsync("api/GoiTap/hlv", hlv);
+        if (resp.IsSuccessStatusCode)
+            return (true, hlv.MaHlv > 0 ? "Đã cập nhật thông tin HLV!" : "Đã thêm Huấn luyện viên mới!");
+        var err = (await resp.Content.ReadAsStringAsync()).Trim('"');
+        return (false, string.IsNullOrWhiteSpace(err) ? "Thông tin HLV không hợp lệ." : err);
+    }
+
+    public async Task<(bool Ok, string Message)> DeleteHlvAsync(int id)
+    {
+        var resp = await _http.DeleteAsync($"api/GoiTap/hlv/{id}");
+        if (resp.IsSuccessStatusCode) return (true, "Đã xóa Huấn luyện viên!");
+        var err = (await resp.Content.ReadAsStringAsync()).Trim('"');
+        return (false, string.IsNullOrWhiteSpace(err) ? "Không thể xóa HLV." : err);
+    }
+
+    public async Task<(bool Ok, string Message)> UpdateLichTapStatusAsync(int id, string trangThai)
+    {
+        var resp = await _http.PutAsJsonAsync($"api/Dashboard/lichtap/{id}/status", new { trangThai });
+        if (resp.IsSuccessStatusCode) return (true, $"Đã chuyển trạng thái buổi tập thành '{trangThai}'!");
+        var err = (await resp.Content.ReadAsStringAsync()).Trim('"');
+        return (false, string.IsNullOrWhiteSpace(err) ? "Không thể cập nhật trạng thái lịch tập." : err);
+    }
+
+    public async Task<(bool Ok, string Message)> DeleteLichTapAsync(int id)
+    {
+        var resp = await _http.DeleteAsync($"api/Dashboard/lichtap/{id}");
+        if (resp.IsSuccessStatusCode) return (true, "Đã hủy / xóa lịch tập!");
+        var err = (await resp.Content.ReadAsStringAsync()).Trim('"');
+        return (false, string.IsNullOrWhiteSpace(err) ? "Không thể xóa lịch tập." : err);
+    }
+
+    public async Task<(bool Ok, string Message, AuthUserVm? User)> LoginAsync(LoginVm req)
+    {
+        var resp = await _http.PostAsJsonAsync("api/Auth/login", new { req.TenDangNhap, req.MatKhau });
+        if (resp.IsSuccessStatusCode)
+        {
+            var user = await resp.Content.ReadFromJsonAsync<AuthUserVm>();
+            return (true, "Đăng nhập thành công!", user);
+        }
+        var err = (await resp.Content.ReadAsStringAsync()).Trim('"');
+        return (false, string.IsNullOrWhiteSpace(err) ? "Tên đăng nhập hoặc mật khẩu không đúng." : err, null);
+    }
+
+    public async Task<(bool Ok, string Message, AuthUserVm? User)> RegisterAsync(RegisterVm req)
+    {
+        var resp = await _http.PostAsJsonAsync("api/Auth/register", new
+        {
+            req.HoTen,
+            req.Sdt,
+            req.Email,
+            req.GioiTinh,
+            req.TenDangNhap,
+            req.MatKhau
+        });
+        if (resp.IsSuccessStatusCode)
+        {
+            var user = await resp.Content.ReadFromJsonAsync<AuthUserVm>();
+            return (true, "Đăng ký tài khoản thành công!", user);
+        }
+        var err = (await resp.Content.ReadAsStringAsync()).Trim('"');
+        return (false, string.IsNullOrWhiteSpace(err) ? "Đăng ký thất bại." : err, null);
+    }
 }

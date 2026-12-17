@@ -1,0 +1,11 @@
+@model QuanLyPhongGym_Web.Models.GymPageModel
+@{
+    ViewData["Title"] = "Không có quyền truy cập";
+}
+<div class="stats-card" style="text-align:center; padding:48px 24px; max-width:560px; margin:32px auto;">
+    <h1 style="font-family:var(--font-serif); font-size:32px; margin:0 0 10px;">Không có quyền truy cập</h1>
+    <p style="color:var(--text-sub); font-size:15px; line-height:1.6; margin-bottom:22px;">
+        Tài khoản hiện tại của bạn không có quyền mở phân hệ quản trị này.
+    </p>
+    <a asp-controller="Home" asp-action="Index" class="btn-primary-orange" style="text-decoration:none;">← Quay về Trang chủ của bạn</a>
+</div>

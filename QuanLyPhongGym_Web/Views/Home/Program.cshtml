@@ -19,14 +19,17 @@
         <h1 class="overview-greeting">Rewards Program &amp; Đặc quyền</h1>
         <p class="overview-sub">Tích điểm check-in (+50 pts) và quy đổi đặc quyền cho @hv.HoTen</p>
     </div>
-    <form method="get" asp-action="Program" style="display:flex; gap:10px; align-items:center;">
-        <select name="hvId" class="form-input" style="min-width:250px;" onchange="this.form.submit()">
-            @foreach (var m in Model.HoiViens)
-            {
-                <option value="@m.MaHv" selected="@(m.MaHv == hv.MaHv)">@m.HoTen (@m.HangThanhVien • @m.DiemTichLuy.ToString("N0") pts)</option>
-            }
-        </select>
-    </form>
+    @if (!User.IsInRole("Member"))
+    {
+        <form method="get" asp-action="Program" style="display:flex; gap:10px; align-items:center;">
+            <select name="hvId" class="form-input" style="min-width:250px;" onchange="this.form.submit()">
+                @foreach (var m in Model.HoiViens)
+                {
+                    <option value="@m.MaHv" selected="@(m.MaHv == hv.MaHv)">@m.HoTen (@m.HangThanhVien • @m.DiemTichLuy.ToString("N0") pts)</option>
+                }
+            </select>
+        </form>
+    }
 </div>
 
 <div class="program-top-grid">

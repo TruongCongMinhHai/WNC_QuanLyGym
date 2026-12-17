@@ -1,0 +1,46 @@
+@model QuanLyPhongGym_Web.Models.RegisterVm
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Đăng ký Hội viên - Vertix Club Gym</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="~/css/vertix-gym.css" asp-append-version="true" />
+</head>
+<body style="margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px;">
+    <div class="stats-card" style="width:100%; max-width:520px; padding:32px;">
+        <h2 style="margin:0; font-family:var(--font-serif); font-size:28px;">Đăng ký Hội viên Mới</h2>
+        <p style="margin:6px 0 18px; color:var(--text-sub); font-size:14px;">Tạo tài khoản khách hàng để nhận thẻ điện tử Vertix &amp; 100 điểm thưởng</p>
+
+        @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+        {
+            <div class="toast-banner toast-err" style="margin-bottom:14px;">@Model.ErrorMessage</div>
+        }
+
+        <form asp-action="Register" method="post" style="display:flex; flex-direction:column; gap:12px;">
+            <input asp-for="HoTen" class="form-input" placeholder="Họ và tên *" required />
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <input asp-for="Sdt" class="form-input" placeholder="Số điện thoại *" required />
+                <select asp-for="GioiTinh" class="form-input">
+                    <option value="Nam">Nam</option>
+                    <option value="Nữ">Nữ</option>
+                </select>
+            </div>
+            <input asp-for="Email" type="email" class="form-input" placeholder="Email liên hệ" />
+            <input asp-for="TenDangNhap" class="form-input" placeholder="Tên đăng nhập *" required />
+            <input asp-for="MatKhau" type="password" minlength="6" class="form-input" placeholder="Mật khẩu (ít nhất 6 ký tự) *" required />
+            <button type="submit" class="btn-primary-orange" style="width:100%; justify-content:center; margin-top:4px;">Tạo tài khoản &amp; Đăng nhập →</button>
+        </form>
+
+        <div style="font-size:14px; color:var(--text-sub); text-align:center; margin-top:16px;">
+            Đã có tài khoản? <a asp-action="Login" style="color:var(--accent-orange); font-weight:700; text-decoration:none;">Quay lại Đăng nhập</a>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,7 +1,8 @@
 @model QuanLyPhongGym_Web.Models.ManagePageVm
 @using System.Text.Json
 @{
-    ViewData["Title"] = "Quản lý Hội viên";
+    ViewData["Title"] = User.IsInRole("Trainer") ? "Học viên phụ trách" : "Quản lý Hội viên";
+    var isAdmin = User.IsInRole("Admin");
     var cardMember = Model.SelectedMember ?? Model.HoiViens.FirstOrDefault();
     int totalHv = Model.HoiViens.Count;
     int activeHv = Model.HoiViens.Count(h => h.TrangThai == "Hoạt động");
@@ -16,8 +17,11 @@
         <p class="overview-sub">Danh sách @totalHv hội viên thực tế từ SQL Server, theo dõi thẻ Vertix, check-in, gia hạn và phân hạng</p>
     </div>
     <div style="display:flex; gap:10px; flex-wrap:wrap;">
-        <a asp-action="Analytics" class="btn-outline-sm">🤖 Xem dự đoán ML.NET</a>
-        <button type="button" class="btn-primary-orange" onclick="openModal('modalAddMember')">+ Thêm hội viên mới</button>
+        @if (isAdmin)
+        {
+            <a asp-action="Analytics" class="btn-outline-sm">🤖 Xem dự đoán ML.NET</a>
+            <button type="button" class="btn-primary-orange" onclick="openModal('modalAddMember')">+ Thêm hội viên mới</button>
+        }
     </div>
 </div>
 
@@ -249,13 +253,18 @@
                 <input type="hidden" name="returnAction" value="Members" />
                 <button type="submit" class="btn-primary-orange">✓ Check-in (+50 pts)</button>
             </form>
-            <button type="button" class="btn-outline-sm" onclick="editCurrentDetailMember()">✎ Sửa hồ sơ</button>
-            <form id="detailDeleteForm" asp-action="DeleteMember" method="post" style="margin:0; margin-left:auto;">
-                <input type="hidden" id="detailDeleteMaHv" name="id" value="" />
-                <button type="submit" class="btn-outline-sm" style="color:#dc2626; border-color:rgba(220,38,38,0.28);">Xóa hội viên</button>
-            </form>
+            @if (isAdmin)
+            {
+                <button type="button" class="btn-outline-sm" onclick="editCurrentDetailMember()">✎ Sửa hồ sơ</button>
+                <form id="detailDeleteForm" asp-action="DeleteMember" method="post" style="margin:0; margin-left:auto;">
+                    <input type="hidden" id="detailDeleteMaHv" name="id" value="" />
+                    <button type="submit" class="btn-outline-sm" style="color:#dc2626; border-color:rgba(220,38,38,0.28);">Xóa hội viên</button>
+                </form>
+            }
         </div>
 
+        @if (isAdmin)
+        {
         <div class="member-renew-panel">
             <div style="font-weight:800; font-size:15px; margin-bottom:10px;">Gia hạn gói &amp; Xuất hóa đơn nhanh</div>
             <form asp-action="RenewPackage" method="post" class="member-renew-form">
@@ -276,6 +285,7 @@
                 <button type="submit" class="btn-primary-orange" style="white-space:nowrap;">Xác nhận Gia hạn</button>
             </form>
         </div>
+        }
     </div>
 </div>
 

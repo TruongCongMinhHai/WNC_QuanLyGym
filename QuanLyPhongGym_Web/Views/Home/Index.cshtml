@@ -1,6 +1,150 @@
 @model QuanLyPhongGym_Web.Models.OverviewPageVm
 @{
     ViewData["Title"] = "Tổng quan";
+    var isAdmin = User.IsInRole("Admin");
+    var isTrainer = User.IsInRole("Trainer");
+    var isMember = User.IsInRole("Member");
+    var pkgImages = new[] { "pkg_starter.jpg", "zone_yoga.jpg", "pkg_vip.jpg", "zone_boxing.jpg" };
+}
+
+@if (isMember)
+{
+    var me = Model.HoiViens.FirstOrDefault() ?? new QuanLyPhongGym_Web.Models.HoiVienVm { HoTen = User.Identity?.Name ?? "Hội viên" };
+    var daysLeft = me.NgayHetHan.HasValue ? Math.Max(0, (int)(me.NgayHetHan.Value.Date - DateTime.Today).TotalDays) : 0;
+    <section class="vertix-club-stage motion-card">
+        <div class="vertix-hero-frame">
+            <img src="~/images/gym_hero_luxury.jpg" class="vertix-hero-bg" alt="Vertix Club Sanctuary" />
+            <div class="vertix-hero-scrim">
+                <h1 class="vertix-hero-headline">
+                    Chào @me.HoTen
+                    <em>@me.HangThanhVien Member</em>
+                </h1>
+            </div>
+        </div>
+
+        <div class="vertix-hero-cards">
+            <a asp-action="Activity" class="club-glass-card club-photo-card motion-card" style="animation-delay:0.06s;">
+                <img src="~/images/pkg_vip.jpg" alt="Check-in &amp; ChatBoxAI" class="club-photo-thumb" />
+                <div class="club-photo-meta">
+                    <div class="club-photo-title">Check-in &amp; AI</div>
+                    <div class="club-photo-sub">@me.SoBuoi30Ngay buổi / 30 ngày</div>
+                </div>
+                <span class="btn-circle-arrow">→</span>
+            </a>
+
+            <div class="club-glass-card club-center-widget motion-card" style="animation-delay:0.10s;">
+                <div class="club-metrics-strip">
+                    <div class="club-metric-cell">
+                        <span class="club-metric-lbl">Hạn gói</span>
+                        <span class="club-metric-val">@daysLeft ngày</span>
+                    </div>
+                    <div class="club-metric-cell">
+                        <span class="club-metric-lbl">Điểm</span>
+                        <span class="club-metric-val">@me.DiemTichLuy.ToString("N0")</span>
+                    </div>
+                    <div class="club-metric-cell">
+                        <span class="club-metric-lbl">Lịch tập</span>
+                        <span class="club-metric-val">@Model.LichTaps.Count buổi</span>
+                    </div>
+                </div>
+                <a asp-action="Program" class="btn-center-espresso">Đổi ưu đãi Rewards &nbsp;→</a>
+            </div>
+
+            <a asp-action="Packages" class="club-glass-card club-photo-card motion-card" style="animation-delay:0.14s;">
+                <img src="~/images/zone_yoga.jpg" alt="Gói tập" class="club-photo-thumb" />
+                <div class="club-photo-meta">
+                    <div class="club-photo-title">Gói hiện tại</div>
+                    <div class="club-photo-sub">@(me.TenGoi ?? "Chưa đăng ký")</div>
+                </div>
+                <span class="btn-circle-arrow">→</span>
+            </a>
+        </div>
+    </section>
+
+    <div class="vertix-workspace">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;">
+            <h2 class="section-heading" style="margin:0;">Gói tập Nổi bật</h2>
+            <a asp-action="Packages" class="btn-outline-sm">Tất cả @Model.GoiTaps.Count gói →</a>
+        </div>
+        <div class="showcase-row">
+            @{
+                var topPkgs = Model.GoiTaps.Take(4).ToList();
+            }
+            @for (int i = 0; i < topPkgs.Count; i++)
+            {
+                var g = topPkgs[i];
+                var img = pkgImages[i % pkgImages.Length];
+                <a asp-action="Packages" class="media-card motion-card" style="text-decoration:none; color:var(--text-main);">
+                    <img src="~/images/@img" alt="@g.TenGoi" />
+                    <div class="media-card-body" style="padding:14px 16px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                            <strong style="font-size:15px;">@g.TenGoi</strong>
+                            <span class="badge-pill badge-gold">+@g.DiemThuong pts</span>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:12px;">
+                            <span style="font-weight:800; color:var(--accent-orange); font-size:16px;">@g.Gia.ToString("N0") đ</span>
+                            <span class="btn-circle-arrow" style="width:30px; height:30px; font-size:13px;">→</span>
+                        </div>
+                    </div>
+                </a>
+            }
+        </div>
+    </div>
+}
+else if (isTrainer)
+{
+    <section class="vertix-club-stage motion-card">
+        <div class="vertix-hero-frame">
+            <img src="~/images/pkg_vip.jpg" class="vertix-hero-bg" alt="Trainer Workspace" style="object-position:center 25%;" />
+            <div class="vertix-hero-scrim">
+                <h1 class="vertix-hero-headline">
+                    Chào HLV @(User.Identity?.Name)
+                    <em>PT &amp; GroupX</em>
+                </h1>
+            </div>
+        </div>
+
+        <div class="vertix-hero-cards">
+            <a asp-action="Members" class="club-glass-card club-photo-card motion-card" style="animation-delay:0.06s;">
+                <img src="~/images/member_lifestyle_strength.jpg" alt="Học viên" class="club-photo-thumb" />
+                <div class="club-photo-meta">
+                    <div class="club-photo-title">Học viên phụ trách</div>
+                    <div class="club-photo-sub">@Model.HoiViens.Count học viên</div>
+                </div>
+                <span class="btn-circle-arrow">→</span>
+            </a>
+
+            <div class="club-glass-card club-center-widget motion-card" style="animation-delay:0.10s;">
+                <div class="club-metrics-strip">
+                    <div class="club-metric-cell">
+                        <span class="club-metric-lbl">Học viên</span>
+                        <span class="club-metric-val">@Model.HoiViens.Count</span>
+                    </div>
+                    <div class="club-metric-cell">
+                        <span class="club-metric-lbl">Lịch dạy</span>
+                        <span class="club-metric-val">@Model.LichTaps.Count buổi</span>
+                    </div>
+                    <div class="club-metric-cell">
+                        <span class="club-metric-lbl">Đang/Sắp tới</span>
+                        <span class="club-metric-val">@Model.AlertBadgeCount buổi</span>
+                    </div>
+                </div>
+                <a asp-action="Trainers" class="btn-center-espresso">Quản lý Lịch dạy &nbsp;→</a>
+            </div>
+
+            <a asp-action="Activity" class="club-glass-card club-photo-card motion-card" style="animation-delay:0.14s;">
+                <img src="~/images/zone_boxing.jpg" alt="Check-in &amp; ChatBoxAI" class="club-photo-thumb" />
+                <div class="club-photo-meta">
+                    <div class="club-photo-title">Check-in &amp; AI</div>
+                    <div class="club-photo-sub">Hỗ trợ giáo án</div>
+                </div>
+                <span class="btn-circle-arrow">→</span>
+            </a>
+        </div>
+    </section>
+}
+else
+{
     var o = Model.Overview;
     var ml = Model.MlSummary;
     var maxChart = Math.Max(1m, Math.Max(o.BieuDoDoanhThu.DefaultIfEmpty().Max(x => x?.DoanhThu ?? 0m), ml.PredictedNextMonthRevenue));
@@ -29,9 +173,6 @@
         var pct = cnt == 0 ? 8 : Math.Max(14, (int)Math.Round(cnt * 100.0 / maxZoneCount));
         return new { KhuVuc = z, Count = cnt, Pct = pct };
     }).ToList();
-
-    var pkgImages = new[] { "pkg_starter.jpg", "zone_yoga.jpg", "pkg_vip.jpg", "zone_boxing.jpg" };
-}
 
 <!-- 1. VERTIX CLUB HERO + 3 FLOATING GLASS CARDS -->
 <section class="vertix-club-stage motion-card">
@@ -184,3 +325,4 @@
     }
 </div>
 </div>
+}

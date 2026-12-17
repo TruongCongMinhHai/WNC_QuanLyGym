@@ -2,6 +2,9 @@
 @using System.Text.Json
 @{
     ViewData["Title"] = "Huấn luyện viên & Lịch tập";
+    var isAdmin = User.IsInRole("Admin");
+    var isTrainer = User.IsInRole("Trainer");
+    var isMember = User.IsInRole("Member");
     var ptImages = new[] { "pt_coach_1.jpg", "pt_coach_2.jpg", "pt_coach_3.jpg", "pt_coach_4.jpg" };
     int liveCount = Model.LichTaps.Count(l => l.TrangThai == "Đang diễn ra");
     int upcomingCount = Model.LichTaps.Count(l => l.TrangThai == "Sắp diễn ra");
@@ -18,7 +21,11 @@
             </p>
         </div>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
-            <a asp-action="Members" class="btn-white-pill">👥 Phân công HLV</a>
+            @if (isAdmin)
+            {
+                <button type="button" class="btn-white-pill" onclick="openAddTrainerModal()">+ Thêm HLV mới</button>
+                <a asp-action="Members" class="btn-white-pill">👥 Phân công HLV</a>
+            }
             <button type="button" class="btn-primary-orange" onclick="openModal('modalCreateSchedule')">+ Đặt lịch tập mới</button>
         </div>
     </div>
@@ -232,9 +239,30 @@
             </div>
         </div>
 
-        <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
+        <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; align-items:center;">
+            @if (isAdmin || isTrainer)
+            {
+                <form asp-action="UpdateScheduleStatus" method="post" style="display:flex; gap:8px; align-items:center; margin-right:auto;">
+                    <input type="hidden" id="schedStatusMaLich" name="maLich" value="" />
+                    <select id="schedStatusSelect" name="trangThai" class="form-input" style="width:auto; min-width:150px;">
+                        <option value="Đã đặt lịch">Đã đặt lịch</option>
+                        <option value="Sắp diễn ra">Sắp diễn ra</option>
+                        <option value="Đang diễn ra">Đang diễn ra</option>
+                        <option value="Hoàn thành">Hoàn thành</option>
+                        <option value="Đã hủy">Đã hủy</option>
+                    </select>
+                    <button type="submit" class="btn-outline-sm">Cập nhật trạng thái</button>
+                </form>
+                <form asp-action="DeleteSchedule" method="post" style="margin:0;" onsubmit="return confirm('Xóa / hủy buổi tập này?');">
+                    <input type="hidden" id="schedDeleteMaLich" name="id" value="" />
+                    <button type="submit" class="btn-outline-sm" style="color:#dc2626; border-color:rgba(220,38,38,0.28);">Xóa lịch</button>
+                </form>
+            }
             <button type="button" class="btn-outline-sm" onclick="closeModal('modalScheduleDetail')">Đóng</button>
-            <a id="schedDetailMemberBtn" href="/Home/Members" class="btn-outline-sm" style="text-decoration:none;">Xem hồ sơ Hội viên →</a>
+            @if (isAdmin || isTrainer)
+            {
+                <a id="schedDetailMemberBtn" href="/Home/Members" class="btn-outline-sm" style="text-decoration:none;">Xem hồ sơ Hội viên →</a>
+            }
             <button type="button" class="btn-primary-orange" onclick="closeModal('modalScheduleDetail'); openModal('modalCreateSchedule');">+ Đặt lịch mới</button>
         </div>
     </div>
@@ -277,11 +305,49 @@
         </div>
 
         <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
+            @if (isAdmin)
+            {
+                <form asp-action="DeleteTrainer" method="post" style="margin:0; margin-right:auto;" onsubmit="return confirm('Xóa Huấn luyện viên này?');">
+                    <input type="hidden" id="trainerDeleteMaHlv" name="id" value="" />
+                    <button type="submit" class="btn-outline-sm" style="color:#dc2626; border-color:rgba(220,38,38,0.28);">Xóa HLV</button>
+                </form>
+                <button type="button" class="btn-outline-sm" onclick="editCurrentTrainerDetail()">✎ Sửa HLV</button>
+            }
             <button type="button" class="btn-outline-sm" onclick="filterScheduleByCurrentTrainer()">🔍 Lọc lịch của PT này</button>
             <button type="button" class="btn-primary-orange" onclick="bookScheduleWithCurrentTrainer()">+ Đặt lịch với PT này</button>
         </div>
     </div>
 </div>
+
+@if (isAdmin)
+{
+<!-- Modal Thêm / Sửa Huấn luyện viên -->
+<div id="modalSaveTrainer" class="modal-backdrop" onclick="if (event.target === this) closeModal('modalSaveTrainer')">
+    <div class="modal-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <h3 id="trainerFormTitle" style="margin:0; font-family:var(--font-serif); font-size:22px;">Thêm Huấn luyện viên mới</h3>
+            <button type="button" class="btn-outline-sm" onclick="closeModal('modalSaveTrainer')">✕</button>
+        </div>
+        <form asp-action="SaveTrainer" method="post" style="display:flex; flex-direction:column; gap:12px;">
+            <input type="hidden" id="trainerFormMaHlv" name="MaHlv" value="0" />
+            <input id="trainerFormHoTen" name="HoTen" class="form-input" placeholder="Họ và tên HLV *" required />
+            <input id="trainerFormChuyenMon" name="ChuyenMon" class="form-input" placeholder="Chuyên môn (VD: Boxing & Cardio HIIT) *" required />
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <input id="trainerFormSdt" name="Sdt" class="form-input" placeholder="Số điện thoại" />
+                <input id="trainerFormKinhNghiem" name="KinhNghiemNam" type="number" min="0" value="3" class="form-input" placeholder="Số năm KN" required />
+            </div>
+            <select id="trainerFormTrangThai" name="TrangThai" class="form-input">
+                <option value="Đang làm việc">Đang làm việc</option>
+                <option value="Tạm nghỉ">Tạm nghỉ</option>
+            </select>
+            <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:4px;">
+                <button type="button" class="btn-outline-sm" onclick="closeModal('modalSaveTrainer')">Hủy</button>
+                <button type="submit" class="btn-primary-orange">Lưu HLV</button>
+            </div>
+        </form>
+    </div>
+</div>
+}
 
 <!-- Modal Đặt Lịch tập PT / Lớp Mới (Ẩn khỏi trang chính) -->
 <div id="modalCreateSchedule" class="modal-backdrop" onclick="if (event.target === this) closeModal('modalCreateSchedule')">

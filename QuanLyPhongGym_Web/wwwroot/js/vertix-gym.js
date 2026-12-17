@@ -351,6 +351,13 @@ function openScheduleDetailFromCard(el) {
             }
         }
 
+        const schedStatusMaLich = document.getElementById("schedStatusMaLich");
+        if (schedStatusMaLich) schedStatusMaLich.value = s.maLich || "";
+        const schedStatusSelect = document.getElementById("schedStatusSelect");
+        if (schedStatusSelect && s.trangThai) schedStatusSelect.value = s.trangThai;
+        const schedDeleteMaLich = document.getElementById("schedDeleteMaLich");
+        if (schedDeleteMaLich) schedDeleteMaLich.value = s.maLich || "";
+
         openModal("modalScheduleDetail");
     } catch (e) {
         console.error("Không đọc được chi tiết lịch tập:", e);
@@ -383,6 +390,9 @@ function openTrainerDetailFromCard(el) {
         setText("trainerDetailPhone", t.sdt || "Chưa cập nhật");
         setText("trainerDetailClients", `${t.clientCount ?? 0} hội viên`);
         setText("trainerDetailSessions", `${t.sessCount ?? 0} buổi dạy`);
+
+        const trainerDeleteInput = document.getElementById("trainerDeleteMaHlv");
+        if (trainerDeleteInput) trainerDeleteInput.value = t.maHlv || "";
 
         openModal("modalTrainerDetail");
     } catch (e) {
@@ -510,6 +520,9 @@ function openPackageDetailFromCard(el) {
         setText("pkgDetailEnrolled", `${g.enrolledCount ?? 0} hội viên`);
         setText("pkgDetailDesc", g.moTa || "Quyền lợi tập luyện toàn khu vực CLB.");
 
+        const pkgDel = document.getElementById("pkgDetailDeleteId");
+        if (pkgDel) pkgDel.value = g.maGoi || "";
+
         openModal("modalPackageDetail");
     } catch (e) {
         console.error("Không đọc được chi tiết gói tập:", e);
@@ -560,6 +573,40 @@ function editCurrentPackageDetail() {
     setVal("pkgFormDiemThuong", activePackageDetail.diemThuong ?? 0);
     setVal("pkgFormMoTa", activePackageDetail.moTa || "");
     openModal("modalAddPackage");
+}
+
+function openAddTrainerModal() {
+    const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val;
+    };
+    const title = document.getElementById("trainerFormTitle");
+    if (title) title.textContent = "Thêm Huấn luyện viên mới";
+    setVal("trainerFormMaHlv", "0");
+    setVal("trainerFormHoTen", "");
+    setVal("trainerFormChuyenMon", "");
+    setVal("trainerFormSdt", "");
+    setVal("trainerFormKinhNghiem", "3");
+    setVal("trainerFormTrangThai", "Đang làm việc");
+    openModal("modalSaveTrainer");
+}
+
+function editCurrentTrainerDetail() {
+    if (!activeTrainerDetail) return;
+    closeModal("modalTrainerDetail");
+    const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val ?? "";
+    };
+    const title = document.getElementById("trainerFormTitle");
+    if (title) title.textContent = "Cập nhật Huấn luyện viên";
+    setVal("trainerFormMaHlv", activeTrainerDetail.maHlv || 0);
+    setVal("trainerFormHoTen", activeTrainerDetail.hoTen || "");
+    setVal("trainerFormChuyenMon", activeTrainerDetail.chuyenMon || "");
+    setVal("trainerFormSdt", activeTrainerDetail.sdt || "");
+    setVal("trainerFormKinhNghiem", activeTrainerDetail.kinhNghiemNam ?? 1);
+    setVal("trainerFormTrangThai", activeTrainerDetail.trangThai || "Đang làm việc");
+    openModal("modalSaveTrainer");
 }
 
 function filterGenericTable(tableId, query) {

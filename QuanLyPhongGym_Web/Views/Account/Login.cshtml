@@ -1,0 +1,77 @@
+@model QuanLyPhongGym_Web.Models.LoginVm
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Đăng nhập - Vertix Club Gym</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="~/css/vertix-gym.css" asp-append-version="true" />
+</head>
+<body style="margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px;">
+    <div class="stats-card" style="width:100%; max-width:920px; padding:0; overflow:hidden; display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr));">
+        <div style="position:relative; min-height:360px; background:#141414;">
+            <img src="~/images/gym_hero_luxury.jpg" alt="Vertix Club" style="width:100%; height:100%; object-fit:cover; opacity:0.78; display:block;" />
+            <div style="position:absolute; inset:0; background:linear-gradient(180deg, rgba(20,20,20,0.2) 0%, rgba(20,20,20,0.86) 100%); padding:32px; display:flex; flex-direction:column; justify-content:space-between; color:#fff;">
+                <div style="font-weight:800; font-size:18px; letter-spacing:0.5px;">VERTIX CLUB</div>
+                <div>
+                    <h1 style="font-family:var(--font-serif); font-size:36px; line-height:1.15; margin:0 0 12px;">Hệ thống Quản lý Phòng Gym</h1>
+                    <p style="margin:0; font-size:14.5px; opacity:0.9; line-height:1.6;">
+                        Hỗ trợ 3 vai trò: <strong>Admin</strong> (quản trị toàn hệ thống), <strong>Huấn luyện viên (PT)</strong> (lịch dạy &amp; học viên), và <strong>Hội viên</strong> (thẻ tập, đặt lịch, Rewards).
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div style="padding:34px 32px; display:flex; flex-direction:column; justify-content:center; gap:18px;">
+            <div>
+                <h2 style="margin:0; font-family:var(--font-serif); font-size:28px;">Đăng nhập</h2>
+                <p style="margin:6px 0 0; color:var(--text-sub); font-size:14px;">Chọn tài khoản demo bên dưới hoặc nhập thông tin của bạn</p>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+            {
+                <div class="toast-banner toast-err" style="margin:0;">@Model.ErrorMessage</div>
+            }
+
+            <form asp-action="Login" method="post" style="display:flex; flex-direction:column; gap:12px;">
+                <input type="hidden" asp-for="ReturnUrl" />
+                <div>
+                    <label style="font-size:13px; font-weight:700; display:block; margin-bottom:5px;">Tên đăng nhập</label>
+                    <input id="loginUsername" asp-for="TenDangNhap" class="form-input" placeholder="Nhập tên đăng nhập..." required />
+                </div>
+                <div>
+                    <label style="font-size:13px; font-weight:700; display:block; margin-bottom:5px;">Mật khẩu</label>
+                    <input id="loginPassword" asp-for="MatKhau" type="password" class="form-input" placeholder="Nhập mật khẩu..." required />
+                </div>
+                <button type="submit" class="btn-primary-orange" style="width:100%; justify-content:center; margin-top:4px;">Đăng nhập vào hệ thống →</button>
+            </form>
+
+            <div style="padding-top:12px; border-top:1px solid var(--border-color);">
+                <div style="font-size:12px; font-weight:800; color:var(--text-sub); text-transform:uppercase; margin-bottom:8px;">Đăng nhập nhanh Demo (Mật khẩu: 123456)</div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button type="button" class="btn-outline-sm" onclick="fillDemo('admin', '123456')">👑 Admin</button>
+                    <button type="button" class="btn-outline-sm" onclick="fillDemo('hlv_bao', '123456')">🏋️ HLV (PT)</button>
+                    <button type="button" class="btn-outline-sm" onclick="fillDemo('levanhai', '123456')">🏅 Hội viên</button>
+                </div>
+            </div>
+
+            <div style="font-size:14px; color:var(--text-sub); text-align:center;">
+                Khách hàng mới? <a asp-action="Register" style="color:var(--accent-orange); font-weight:700; text-decoration:none;">Đăng ký tài khoản Hội viên →</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function fillDemo(u, p) {
+            document.getElementById("loginUsername").value = u;
+            document.getElementById("loginPassword").value = p;
+        }
+    </script>
+</body>
+</html>
