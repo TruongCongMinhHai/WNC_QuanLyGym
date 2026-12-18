@@ -240,6 +240,8 @@ public class GymMlService
             new() { Question = "gói platinum vip pt 1 tháng giá sao", Intent = "PACKAGE_INFO" },
             new() { Question = "tư vấn chọn gói tập sinh viên", Intent = "PACKAGE_INFO" },
             new() { Question = "huấn luyện viên pt và lịch tập hôm nay", Intent = "PT_SCHEDULE" },
+            new() { Question = "hôm nay có buổi tập nào lịch tập hôm nay gồm những lớp nào", Intent = "PT_SCHEDULE" },
+            new() { Question = "ngày mai thứ 6 thứ 7 chủ nhật có buổi tập nào không", Intent = "PT_SCHEDULE" },
             new() { Question = "lịch lớp yoga boxing ai dạy", Intent = "PT_SCHEDULE" },
             new() { Question = "điểm thưởng tích lũy đổi quà gold member", Intent = "REWARDS_POINTS" },
             new() { Question = "cách nhận điểm rewards program ưu đãi", Intent = "REWARDS_POINTS" },

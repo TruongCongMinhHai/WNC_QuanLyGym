@@ -131,6 +131,12 @@ public class MlSummaryVm
     public List<MemberChurnVm> MemberPredictions { get; set; } = new();
 }
 
+public class ChatHistoryItemVm
+{
+    public string Role { get; set; } = "user";
+    public string Text { get; set; } = "";
+}
+
 public class ChatAskRequestVm
 {
     public string Message { get; set; } = "";
@@ -139,6 +145,7 @@ public class ChatAskRequestVm
     public string? UserName { get; set; }
     public int? MaHv { get; set; }
     public int? MaHlv { get; set; }
+    public List<ChatHistoryItemVm> History { get; set; } = new();
 }
 
 public class ChatAskResponseVm

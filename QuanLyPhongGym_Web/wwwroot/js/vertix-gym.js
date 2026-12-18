@@ -650,6 +650,25 @@ function saveGeminiKey() {
     }
 }
 
+const aiChatHistory = [];
+
+function escapeChatHtml(str) {
+    return (str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
+function formatChatReplyHtml(text) {
+    const safe = escapeChatHtml(text || "Không có phản hồi.");
+    return safe
+        .replace(/(^|\n)[*-]\s+/g, "$1• ")
+        .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/\*([^*\s][^*\n]*?)\*/g, "<em>$1</em>");
+}
+
 async function sendAiChatMessage(overridePrompt) {
     const input = document.getElementById("aiChatInput");
     const box = document.getElementById("aiChatMessages");
@@ -675,17 +694,29 @@ async function sendAiChatMessage(overridePrompt) {
         const resp = await fetch("/Home/AskAi", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ message: msg, geminiApiKey: apiKey })
+            body: JSON.stringify({
+                message: msg,
+                geminiApiKey: apiKey,
+                history: aiChatHistory.slice(-10)
+            })
         });
         const data = await resp.json();
         typing.innerHTML = "";
         const textNode = document.createElement("div");
-        textNode.textContent = data.reply || "Không có phản hồi.";
+        textNode.innerHTML = formatChatReplyHtml(data.reply || "Không có phản hồi.");
         const meta = document.createElement("div");
         meta.className = "chat-meta";
         meta.textContent = `Engine: ${data.engineUsed} • Intent: ${data.detectedIntent || "GENERAL"}`;
         typing.appendChild(textNode);
         typing.appendChild(meta);
+
+        if (data.reply && data.engineUsed !== "Error") {
+            aiChatHistory.push({ role: "user", text: msg });
+            aiChatHistory.push({ role: "model", text: data.reply });
+            if (aiChatHistory.length > 12) {
+                aiChatHistory.splice(0, aiChatHistory.length - 12);
+            }
+        }
     } catch (err) {
         typing.textContent = "Lỗi kết nối ChatBoxAI: " + err;
     }

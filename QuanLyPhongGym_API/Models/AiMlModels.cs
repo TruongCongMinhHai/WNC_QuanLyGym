@@ -77,6 +77,12 @@ public class MlDashboardSummaryDto
 
 // ==================== AI CHATBOT DTO ====================
 
+public class ChatHistoryItem
+{
+    public string Role { get; set; } = "user";
+    public string Text { get; set; } = string.Empty;
+}
+
 public class ChatAskRequest
 {
     public string Message { get; set; } = string.Empty;
@@ -85,6 +91,7 @@ public class ChatAskRequest
     public string? UserName { get; set; }
     public int? MaHv { get; set; }
     public int? MaHlv { get; set; }
+    public List<ChatHistoryItem> History { get; set; } = new();
 }
 
 public class ChatAskResponse
